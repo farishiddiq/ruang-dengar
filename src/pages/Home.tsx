@@ -1,98 +1,161 @@
 import { Link } from 'react-router'
 import { Curve } from '../components/Curve'
-import { Illo } from '../components/Illo'
-import { Term, useTitle } from '../components/ui'
-import { guideOf } from '../content/categories'
+import { Photo, Term, useTitle } from '../components/ui'
 import { sigOf } from '../content/signatures'
-import { fmtShort, GROUPS, useCatalog } from '../lib/catalog'
+import { fmtShort, useCatalog } from '../lib/catalog'
+
+const MAIN = ['tws', 'iem', 'headphone-wireless', 'headphone-wired', 'ows', 'gaming', 'speaker-bt', 'dac-dongle']
+
+const WAYS: [string, string, string, string][] = [
+  ['Bantu pilih', 'Lima pertanyaan: untuk apa, berapa budget, apa yang paling penting. Hasilnya pilihan dengan alasan dan kompromi yang jelas.', '/pilih', 'Mulai bertanya'],
+  ['Kenali jenisnya', 'Mana yang meredam bising, mana yang aman untuk lari, mana yang paling detail. Bedanya dijelaskan berdampingan.', '/kenali', 'Lihat perbedaannya'],
+  ['Dengar bedanya', 'Lab suara memutar musik demo dan mengubahnya langsung: bass tebal, suara terang, soundstage lebar, ANC.', '/lab', 'Buka lab suara'],
+  ['Cari sendiri', 'Semua produk dengan nilai reviewer, harga, dan link toko. Saring per budget, fitur, atau tipe suara.', '/katalog', 'Buka katalog'],
+]
+
+const STEPS: [string, string][] = [
+  ['Jenis', 'Earphone, headphone, speaker, mic, atau upgrade. Belum tahu juga boleh: kami tentukan dari kebutuhanmu.'],
+  ['Pemakaian', 'Perjalanan, olahraga, telepon, gaming, atau dengar serius. Ini menentukan fitur yang wajib ada.'],
+  ['Budget', 'Pilihan di atas budget tetap muncul kalau selisihnya kecil, dan ditandai jelas.'],
+  ['Koneksi', 'Nirkabel lebih praktis, kabel lebih bagus per rupiah. Kalau ragu, pilih terserah.'],
+  ['Prioritas', 'Suara, baterai, mic, ANC, kenyamanan. Sampai tiga, urutan tidak penting.'],
+  ['Hasil', 'Satu pilihan utama, satu yang lebih hemat, satu kalau bisa tambah sedikit. Semuanya dengan alasan dan kompromi.'],
+]
 
 export default function Home() {
   useTitle('')
   const { catalog, stats } = useCatalog()
   const n = catalog?.products.length
   const cats = catalog?.categories || []
+  const main = MAIN.map(k => cats.find(c => c.key === k)).filter(Boolean) as typeof cats
+  const rest = cats.filter(c => !MAIN.includes(c.key))
+
   return <>
-    <section className="wrap" style={{ paddingTop: 'clamp(40px, 7vw, 96px)', paddingBottom: 'clamp(40px, 6vw, 72px)' }}>
-      <div className="eyebrow fade-in">Pemandu audio untuk pemula{n ? ` · ${n} produk sudah dinilai` : ''}</div>
-      <h1 className="h-display fade-in" style={{ marginTop: 18, maxWidth: '13ch' }}>Jangan cuma lihat produknya. <em style={{ color: 'var(--signal)' }}>Pahami</em> cara memilihnya.</h1>
-      <div className="two" style={{ marginTop: 28, alignItems: 'end' }}>
-        <p className="lede fade-in">Bingung bedanya TWS, IEM, dan headphone? Tidak tahu LDAC atau impedansi itu penting atau tidak? Jawab beberapa pertanyaan, dan kami tunjukkan pilihan yang cocok beserta alasannya, termasuk apa yang kamu korbankan.</p>
-        <div className="row fade-in" style={{ justifyContent: 'flex-end' }}>
-          <Link to="/pilih" className="btn signal">Bantu aku memilih →</Link>
-          <Link to="/katalog" className="btn ghost">Lihat semua produk</Link>
+    <section className="wrap" style={{ minHeight: 'min(78vh, 760px)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 40, paddingTop: 'clamp(40px, 8vw, 112px)', paddingBottom: 'clamp(36px, 5vw, 64px)' }}>
+      <h1 className="h-display hero-h">
+        <span className="mask"><span style={{ ['--i' as string]: 0 }}>Pilih yang cocok,</span></span>
+        <span className="mask"><span style={{ ['--i' as string]: 1, color: 'var(--green)' }}>bukan yang ramai.</span></span>
+      </h1>
+      <div className="hero-foot">
+        <p className="lede fade-in" style={{ animationDelay: '.45s' }}>Bingung bedanya TWS, IEM, dan headphone? Jawab lima pertanyaan, dan kami tunjukkan pilihan dari {n ?? 'ratusan'} produk yang sudah dinilai reviewer, lengkap dengan alasan dan yang kamu korbankan.</p>
+        <div className="row fade-in" style={{ animationDelay: '.55s' }}>
+          <Link to="/pilih" className="btn">Bantu aku memilih</Link>
+          <Link to="/katalog" className="btn ghost">Lihat katalog</Link>
         </div>
-      </div>
-      <div className="lineup" aria-label="Jenis perangkat audio" style={{ marginTop: 'clamp(36px, 6vw, 64px)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(118px, 1fr))', borderTop: '1px solid var(--ink)', borderBottom: '1px solid var(--line)' }}>
-        {['tws', 'ows', 'iem', 'headphone-wireless', 'headphone-wired', 'gaming', 'speaker-bt', 'dac-dongle'].map((k, i) => {
-          const c = cats.find(x => x.key === k)
-          return <Link key={k} to={`/kenali/${k}`} className="lineup-item" style={{ textDecoration: 'none', padding: '18px 12px 16px', borderLeft: i ? '1px solid var(--line)' : 0, display: 'grid', gap: 10, justifyItems: 'start' }}>
-            <span className="kbd-num">{String(i + 1).padStart(2, '0')}</span>
-            <Illo kind={k} size={72} />
-            <span style={{ fontWeight: 600, fontSize: 14.5, lineHeight: 1.2 }}>{c?.label.replace(/\s*\(.*\)/, '') ?? k}</span>
-            {stats[k]?.priceMin != null && <span className="mono tiny muted">dari Rp{fmtShort(stats[k].priceMin!)}</span>}
-          </Link>
-        })}
       </div>
     </section>
 
     <section className="wrap section-tight">
-      <div className="three">
-        {[
-          ['01', 'Bantu pilih', 'Lima pertanyaan sederhana: untuk apa, berapa budget, apa yang paling penting. Hasilnya rekomendasi dengan alasan dan kompromi yang jelas.', '/pilih', 'Mulai bertanya'],
-          ['02', 'Kenali jenisnya', 'Bandingkan bentuk perangkat secara visual: mana yang meredam bising, mana yang aman untuk lari, mana yang terbaik untuk detail musik.', '/kenali', 'Lihat perbedaannya'],
-          ['03', 'Dengarkan bedanya', 'Lab suara interaktif: geser grafik, dengar sendiri apa itu bass tebal, suara terang, soundstage lebar, dan ANC.', '/lab', 'Buka lab suara'],
-        ].map(([num, t, d, to, cta]) => <div key={num} className="stack" style={{ borderTop: '1px solid var(--ink)', paddingTop: 18, ['--gap' as string]: '10px' }}>
-          <span className="kbd-num">{num}</span>
-          <h2 className="h2" style={{ fontSize: 34 }}>{t}</h2>
-          <p className="muted">{d}</p>
-          <Link to={to} className="small" style={{ fontWeight: 600 }}>{cta} →</Link>
-        </div>)}
+      <h2 className="h2" data-rise style={{ maxWidth: '22ch', marginBottom: 'clamp(24px, 4vw, 48px)' }}>Empat cara mulai, tergantung seberapa yakin kamu.</h2>
+      <div className="ways">
+        {WAYS.map(([t, d, to, cta], i) => <Link key={to} to={to} className="way" data-rise style={{ ['--d' as string]: i }}>
+          <h3 className="h3">{t}</h3><p>{d}</p><span className="label">{cta} →</span>
+        </Link>)}
       </div>
     </section>
 
     <section className="wrap section">
-      <div className="row between" style={{ alignItems: 'end', marginBottom: 28 }}>
-        <div><div className="eyebrow">Semua kategori di katalog</div><h2 className="h1" style={{ marginTop: 10 }}>Mulai dari bentuknya.</h2></div>
-        <Link to="/kenali" className="btn ghost sm">Panduan lengkap tiap jenis</Link>
-      </div>
-      {GROUPS.map(g => {
-        const list = cats.filter(c => c.group === g.key)
-        if (!list.length) return null
-        return <div key={g.key} style={{ display: 'grid', gridTemplateColumns: 'minmax(160px, 220px) 1fr', gap: 24, borderTop: '1px solid var(--line)', padding: '22px 0' }} className="group-row">
-          <div><h3 className="h3">{g.label}</h3><p className="muted small">{g.blurb}</p></div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '6px 18px' }}>
-            {list.map(c => <Link key={c.key} to={`/kenali/${c.key}`} style={{ display: 'flex', gap: 12, alignItems: 'center', textDecoration: 'none', padding: '8px 0' }}>
-              <span style={{ color: 'var(--ink-2)' }}><Illo kind={c.key} size={44} /></span>
-              <span><span style={{ fontWeight: 600, display: 'block', lineHeight: 1.25 }}>{c.label}</span><span className="tiny muted">{c.count} produk{stats[c.key]?.priceMin ? ` · Rp${fmtShort(stats[c.key].priceMin!)}–${fmtShort(stats[c.key].priceMax!)}` : ''}</span></span>
+      <div className="poster-grid">
+        <div>
+          <h2 className="h1" data-rise style={{ marginBottom: 24 }}>Mulai dari bentuknya.</h2>
+          <div className="poster">
+            {main.map((c, i) => <Link key={c.key} to={`/kenali/${c.key}`} data-rise style={{ ['--d' as string]: i % 4 }}>
+              <span className="pl">{c.label.replace(/\s*\(.*\)/, '')}</span>
+              <span className="pm">{c.count} produk{stats[c.key]?.priceMin ? `, Rp${fmtShort(stats[c.key].priceMin!)}–${fmtShort(stats[c.key].priceMax!)}` : ''}</span>
             </Link>)}
           </div>
+          {rest.length > 0 && <p style={{ marginTop: 24 }}>Juga ada: {rest.map((c, i) => <span key={c.key}>{i ? ', ' : ''}<Link to={`/kenali/${c.key}`}>{c.label}</Link></span>)}.</p>}
         </div>
-      })}
-      <style>{`@media (max-width: 700px){ .group-row{ grid-template-columns: 1fr !important; gap: 8px !important; } }`}</style>
+        <div className="poster-pics">
+          <Photo name="iem" ratio="4 / 5" alt="Sepasang in-ear monitor dengan kabel melingkar" caption="In-ear monitor, kecil tapi detail." rise />
+          <Photo name="earphones" ratio="4 / 3" alt="Earphone kabel tergeletak di meja" caption="Earphone kabel, masih jadi pilihan hemat." rise d={1} />
+        </div>
+      </div>
+    </section>
+
+    <section className="wrap section-tight">
+      <div className="slip-grid">
+        <div className="panel slip" data-rise>
+          <h2 className="h2" style={{ marginBottom: 20 }}>Cara rekomendasinya dihitung.</h2>
+          <dl className="itin">{STEPS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <div style={{ marginTop: 24 }}><Link to="/pilih" className="btn">Coba sekarang</Link></div>
+        </div>
+        <Photo name="chamber" ratio="3 / 4" alt="Headphone dipasang di kepala uji di dalam ruang kedap gema" caption="Pengujian headphone di ruang kedap gema." rise d={1} />
+      </div>
     </section>
 
     <section className="lab section">
-      <div className="wrap two" style={{ alignItems: 'center' }}>
-        <div className="stack">
-          <div className="eyebrow">Lab suara</div>
-          <h2 className="h1">Apa sih maksudnya “V-shape”?</h2>
-          <p className="lede" style={{ color: 'var(--lab-ink)', opacity: .85 }}>Garis putih: suara netral. Garis putus-putus: <Term id="v-shape">V-shape</Term>, bass dan treble dinaikkan, vokal sedikit mundur. Di lab, kamu bisa menggeser grafik ini sambil mendengar musik demo yang berubah secara langsung.</p>
-          <div><Link to="/lab" className="btn signal">Dengarkan di lab →</Link></div>
-          <p className="tiny muted">Grafik ini ilustrasi konsep, bukan hasil pengukuran produk.</p>
+      <div className="wrap">
+        <div className="duel" data-rise>
+          <span>Netral</span><span style={{ color: 'var(--lime-2)' }}>V-shape</span>
         </div>
-        <Curve gains={sigOf('neutral')!.gains} compare={sigOf('v-shape')!.gains} dark height={300} label="Netral" compareLabel="V-shape" />
+        <div className="two" style={{ alignItems: 'center', marginTop: 'clamp(24px, 4vw, 48px)' }}>
+          <div className="panel" data-rise><Curve gains={sigOf('neutral')!.gains} compare={sigOf('v-shape')!.gains} dark height={280} label="Netral" compareLabel="V-shape" /></div>
+          <div className="stack" data-rise style={{ ['--d' as string]: 1 }}>
+            <p className="lede">Garis putih: suara netral. Garis putus-putus: <Term id="v-shape">V-shape</Term>, bass dan treble dinaikkan, vokal sedikit mundur. Di lab, kamu bisa mengubah grafik ini sambil mendengar musik demo yang ikut berubah.</p>
+            <div><Link to="/lab" className="btn lime">Dengarkan di lab</Link></div>
+            <p className="tiny muted">Grafik ini ilustrasi konsep, bukan hasil pengukuran produk.</p>
+          </div>
+        </div>
       </div>
     </section>
 
     <section className="wrap section">
-      <div className="eyebrow">Sebelum membeli</div>
-      <h2 className="h1" style={{ margin: '10px 0 32px', maxWidth: '18ch' }}>Tiga hal yang sering bikin salah beli.</h2>
-      <div className="three">
-        <div className="stack" style={{ borderTop: '1px solid var(--ink)', paddingTop: 16 }}><span className="kbd-num">A</span><h3 className="h3">Nilai tidak bisa dibandingkan antar kategori</h3><p className="muted">Tier S di TWS dan tier S di IEM punya standar berbeda. Bandingkan TWS dengan TWS. <Term id="tier">Apa itu tier?</Term></p></div>
-        <div className="stack" style={{ borderTop: '1px solid var(--ink)', paddingTop: 16 }}><span className="kbd-num">B</span><h3 className="h3">LDAC tidak berguna di iPhone</h3><p className="muted">iPhone hanya memakai <Term id="aac">AAC</Term>. <Term id="ldac">LDAC</Term> baru terpakai di HP Android yang mendukungnya.</p></div>
-        <div className="stack" style={{ borderTop: '1px solid var(--ink)', paddingTop: 16 }}><span className="kbd-num">C</span><h3 className="h3">Headphone “berat” butuh tenaga</h3><p className="muted">Headphone ber-<Term id="impedance">impedansi</Term> tinggi terdengar pelan dan lemas kalau dicolok langsung ke HP. Siapkan <Term id="dac">DAC</Term>/amp.</p></div>
+      <h2 className="h1" data-rise style={{ maxWidth: '20ch', marginBottom: 'clamp(24px, 4vw, 48px)' }}>Yang sering bikin salah beli.</h2>
+      <div className="faq-grid">
+        <div className="faq" data-rise>
+          <details open><summary>Tier S di TWS sama dengan tier S di IEM?</summary><p>Tidak. Nilai hanya bisa dibandingkan dengan produk sejenis. TWS dibandingkan dengan TWS, IEM dengan IEM. <Term id="tier">Apa itu tier?</Term></p></details>
+          <details><summary>LDAC berguna di iPhone?</summary><p>Tidak. iPhone hanya memakai <Term id="aac">AAC</Term>. <Term id="ldac">LDAC</Term> baru terpakai di HP Android yang mendukungnya, jadi jangan bayar lebih demi LDAC kalau kamu pakai iPhone.</p></details>
+          <details><summary>Kenapa headphone-ku pelan kalau dicolok ke HP?</summary><p>Headphone ber-<Term id="impedance">impedansi</Term> tinggi butuh tenaga lebih. Dicolok langsung ke HP, suaranya pelan dan lemas. Siapkan <Term id="dac">DAC/amp</Term>, atau pilih yang mudah digerakkan.</p></details>
+          <details><summary>Skor bass 9 berarti bass-nya banyak?</summary><p>Bukan. Skor menilai kualitas, bukan jumlah. Bass yang banyak ditunjukkan oleh <Term id="signature">tipe suara</Term>, misalnya bass tebal atau V-shape.</p></details>
+          <details><summary>ANC menghilangkan semua suara?</summary><p>Tidak. <Term id="anc">ANC</Term> paling kuat untuk dengung rendah seperti mesin KRL, AC, dan pesawat. Obrolan orang masih samar terdengar. Coba simulasinya di lab.</p></details>
+          <details><summary>Harga di sini pasti sama dengan di toko?</summary><p>Belum tentu. Harga diambil dari catatan reviewer dan bisa berubah. Selalu cek di toko sebelum membeli.</p></details>
+        </div>
+        <div className="stack" style={{ ['--gap' as string]: '24px' }}>
+          <Photo name="amp" ratio="4 / 3" alt="Amplifier headphone hybrid dengan tabung di atasnya" caption="Amplifier headphone untuk yang butuh tenaga." rise />
+          <Photo name="driver" ratio="4 / 3" alt="Driver speaker bulat dilihat dari depan" caption="Driver: bagian yang benar-benar bergetar." rise d={1} />
+        </div>
       </div>
-      {guideOf('tws') && <p className="small muted" style={{ marginTop: 32 }}>Istilah bergaris titik-titik bisa diketuk untuk penjelasan singkat. Semua istilah ada di <Link to="/kamus">kamus audio</Link>.</p>}
     </section>
+
+    <style>{`
+      .hero-h { max-width: 15ch; }
+      .hero-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; }
+      .ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .ways { gap: clamp(24px, 3vw, 40px); }
+      .way { display: flex; flex-direction: column; gap: 10px; color: var(--ink); text-decoration: none; }
+      .way .h3 { color: var(--green-deep); font-size: 24px; transition: transform .25s var(--ease); }
+      .way:hover { color: var(--ink); }
+      .way:hover .h3 { transform: translateX(4px); }
+      .way:hover .label { text-decoration: underline; }
+      .way p { flex: 1; }
+      .poster-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); gap: clamp(24px, 5vw, 72px); align-items: start; }
+      .poster-pics { display: grid; gap: 24px; position: sticky; top: 92px; }
+      .poster { display: grid; }
+      .poster a { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 12px; margin-inline: -12px; border-radius: var(--r); text-decoration: none; color: var(--ink); transition: background-color .2s; }
+      .poster a:hover { background: var(--mint-100); color: var(--forest); }
+      .poster .pl { font-size: clamp(30px, 4.4vw, 58px); font-weight: 500; letter-spacing: -.03em; line-height: 1.05; }
+      .poster .pm { color: var(--muted); font-size: 16px; text-align: right; white-space: nowrap; }
+      .slip-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: end; }
+      .slip { padding: clamp(24px, 4vw, 48px); }
+      .itin { margin: 0; display: grid; gap: 2px; }
+      .itin div { display: grid; grid-template-columns: 150px 1fr; gap: 20px; padding: 14px 0; }
+      .itin div + div { border-top: 2px solid #fff; }
+      .itin dt { font-weight: 700; color: var(--forest); font-size: 19px; }
+      .itin dd { margin: 0; }
+      .duel { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .35em; font-size: clamp(52px, 11vw, 168px); font-weight: 500; letter-spacing: -.04em; line-height: .95; }
+      .faq-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr); gap: clamp(24px, 5vw, 72px); align-items: start; }
+      @media (max-width: 960px) { .ways { grid-template-columns: 1fr 1fr; } .poster-grid, .faq-grid { grid-template-columns: 1fr; } .poster-pics { position: static; grid-template-columns: 1fr 1fr; } }
+      @media (max-width: 760px) {
+        .hero-h { font-size: clamp(40px, 11.4vw, 60px); }
+        .hero-foot { grid-template-columns: 1fr; }
+        .hero-foot .row .btn { flex: 1 1 100%; }
+        .ways { grid-template-columns: 1fr; }
+        .slip-grid { grid-template-columns: 1fr; }
+        .itin div { grid-template-columns: 1fr; gap: 4px; }
+        .poster .pm { font-size: 14px; }
+        .poster-pics { grid-template-columns: 1fr; }
+      }
+    `}</style>
   </>
 }

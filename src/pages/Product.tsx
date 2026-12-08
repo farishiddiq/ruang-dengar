@@ -67,21 +67,20 @@ export default function ProductPage() {
   const lines = friendly(p)
 
   return <article className="wrap section-tight">
-    <nav className="small muted" style={{ marginBottom: 20 }}><Link to="/katalog">Katalog</Link> / <Link to={`/katalog?cat=${p.cat}`}>{cat.label}</Link></nav>
+    <nav className="small" style={{ marginBottom: 20 }}><Link to="/katalog">Katalog</Link> <span className="muted">/</span> <Link to={`/katalog?cat=${p.cat}`}>{cat.label}</Link> <span className="muted">/ {p.brand}</span></nav>
     <div className="prod-head" style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 340px) minmax(0, 1fr)', gap: 'clamp(24px, 5vw, 64px)', alignItems: 'start' }}>
       <figure style={{ margin: 0 }}>
-        <div className="panel" style={{ display: 'grid', placeItems: 'center', aspectRatio: '1', color: 'var(--ink-2)', position: 'relative' }}>
+        <div className="panel" style={{ display: 'grid', placeItems: 'center', aspectRatio: '1', color: 'var(--forest)' }}>
           <Illo kind={p.cat} size={220} />
-          <span className="mono" style={{ position: 'absolute', top: 14, left: 16, fontSize: 40, lineHeight: 1, letterSpacing: '-0.04em', opacity: .12, fontWeight: 600 }}>{p.brand}</span>
         </div>
         <figcaption className="tiny muted" style={{ marginTop: 8 }}>Ilustrasi jenis produk ({cat.label}), bukan foto produk.</figcaption>
       </figure>
       <div className="stack" style={{ ['--gap' as string]: '18px' }}>
-        <div className="row"><span className="eyebrow">{p.brand} · {cat.label}</span>{p.isNew && <span className="tag signal">Baru di kitab</span>}</div>
         <h1 className="h1">{p.name}</h1>
-        {guide && <p className="lede" style={{ fontSize: 17 }}>{guide.short} <Link to={`/kenali/${p.cat}`} className="small">Pelajari jenis ini →</Link></p>}
+        {p.isNew && <div><span className="tag signal">Baru di Kitab Audio</span></div>}
+        {guide && <p className="lede">{guide.short} <Link to={`/kenali/${p.cat}`}>Pelajari jenis ini</Link></p>}
         <div className="row" style={{ gap: 28, alignItems: 'flex-end' }}>
-          <div><div className="eyebrow">Harga di katalog</div><div className="mono" style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em' }}>{p.price ? fmtIDR(p.price) : '—'}</div>{!p.price && <div className="tiny muted">Harga tidak tercantum</div>}{p.priceNote && <div className="tiny" style={{ color: 'var(--warn)' }}>Catatan: {p.priceNote}</div>}</div>
+          <div><div className="num" style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{p.price ? fmtIDR(p.price) : '—'}</div><div className="tiny muted">{p.price ? 'harga di katalog' : 'Harga tidak tercantum'}</div>{p.priceNote && <div className="tiny" style={{ color: 'var(--warn)' }}>Catatan: {p.priceNote}</div>}</div>
           <div className="row" style={{ gap: 14 }}>
             <Grade g={tierOf(p)} label={p.grades.gradeSound && !p.grades.gradeTier ? 'Suara' : 'Tier'} />
             <Grade g={p.grades.gradeValue} label="Value" />
@@ -91,15 +90,15 @@ export default function ProductPage() {
         <ShopLinks p={p} />
         <div className="row">
           <CompareToggle id={p.id} />
-          {p.links.video && <a className="btn ghost sm" href={p.links.video} target="_blank" rel="noopener">▶ Tonton review</a>}
+          {p.links.video && <a className="btn ghost sm" href={p.links.video} target="_blank" rel="noopener">Tonton review ↗</a>}
           {p.resources.filter(r => r.kind !== 'tokopedia' && r.kind !== 'shopee').slice(0, 3).map(r => <a key={r.url} className="btn ghost sm" href={r.url} target="_blank" rel="noopener">{/eq/i.test(r.label) ? 'File EQ reviewer' : /mic/i.test(r.label) ? 'Tes mic' : r.label} ↗</a>)}
         </div>
       </div>
     </div>
-    <style>{`@media (max-width: 760px){ .prod-head{ grid-template-columns: 1fr !important; } .prod-head figure .panel{ aspect-ratio: 16/9 !important } }`}</style>
+    <style>{`@media (max-width: 760px){ .prod-head{ grid-template-columns: 1fr !important; } .prod-head figure .panel{ aspect-ratio: 2/1 !important } .prod-head > figure { order: 2; } }`}</style>
 
-    <div className="row between" style={{ margin: '48px 0 8px', borderBottom: '1px solid var(--ink)', paddingBottom: 12 }}>
-      <h2 className="h2" style={{ fontSize: 32 }}>Ringkasan</h2>
+    <div className="row between" style={{ margin: 'clamp(40px, 6vw, 72px) 0 8px', padding: '14px 18px', background: 'var(--mint-50)', borderRadius: 'var(--r)' }}>
+      <h2 className="h2">Ringkasan</h2>
       <div className="toggle" role="tablist" aria-label="Mode informasi">
         <button className={mode === 'pemula' ? 'on' : ''} onClick={() => setMode('pemula')} role="tab" aria-selected={mode === 'pemula'}>Mode pemula</button>
         <button className={mode === 'teknis' ? 'on' : ''} onClick={() => setMode('teknis')} role="tab" aria-selected={mode === 'teknis'}>Mode teknis</button>
@@ -107,8 +106,8 @@ export default function ProductPage() {
     </div>
 
     {uses.length > 0 && <section className="section-tight" style={{ paddingTop: 20 }}>
-      <div className="eyebrow" style={{ marginBottom: 10 }}>Cocok dipakai untuk</div>
-      <div className="row">{uses.map(u => <span key={u.key} className="chip" title={u.why}><b style={{ fontWeight: 600 }}>{u.label}</b><span className="muted tiny">· {u.why}</span></span>)}</div>
+      <h3 className="h3" style={{ marginBottom: 12 }}>Cocok dipakai untuk</h3>
+      <div className="uses">{uses.map(u => <div key={u.key}><b>{u.label}</b><span>{u.why}</span></div>)}</div>
     </section>}
 
     <section className="two section-tight">
@@ -123,21 +122,21 @@ export default function ProductPage() {
     </section>
 
     {(LISTENING.has(p.cat) || tonal.length > 0 || p.signature) && <section className="section-tight">
-      <h2 className="h2" style={{ fontSize: 32, marginBottom: 6 }}>Karakter suara</h2>
-      <p className="muted small" style={{ maxWidth: '70ch' }}>Dua hal berbeda: <b>tipe suara</b> (bagian mana yang menonjol) dan <b>skor kualitas</b> (seberapa bagus tiap bagian). <Term id="score">Skor bass 9 bukan berarti bass-nya banyak.</Term></p>
+      <h2 className="h2" style={{ marginBottom: 8 }}>Karakter suara</h2>
+      <p style={{ maxWidth: '70ch' }}>Dua hal berbeda: <b>tipe suara</b> (bagian mana yang menonjol) dan <b>skor kualitas</b> (seberapa bagus tiap bagian). <Term id="score">Skor bass 9 bukan berarti bass-nya banyak.</Term></p>
       <div className="two" style={{ marginTop: 20, alignItems: 'start' }}>
         <div className="stack">
-          <div className="eyebrow">Tipe suara menurut reviewer</div>
+          <h3 className="h3">Tipe suara menurut reviewer</h3>
           {p.signature ? <>
-            <p style={{ fontSize: 20, fontFamily: 'var(--serif)' }}>“{p.signature.text}”</p>
+            <p style={{ fontSize: 24, fontWeight: 500, lineHeight: 1.3 }}>“{p.signature.text}”</p>
             {sig ? <>
               <Curve gains={sig.gains} compare={sigKey !== 'neutral' ? sigOf('neutral')!.gains : null} height={240} label={`Ilustrasi ${sig.label}`} compareLabel="netral" />
-              <p className="tiny muted">Bentuk umum tipe “{sig.label}” untuk membantu membayangkan, <b>bukan pengukuran {p.name}</b>. Katalog tidak memuat data frequency response terukur. <Link to={`/lab?sig=${sigKey}`}>Dengarkan tipe ini di lab →</Link></p>
+              <p className="tiny muted">Bentuk umum tipe “{sig.label}” untuk membantu membayangkan, <b>bukan pengukuran {p.name}</b>. Katalog tidak memuat data frequency response terukur. <Link to={`/lab?sig=${sigKey}`}>Dengarkan tipe ini di lab</Link></p>
             </> : <p className="tiny muted">Deskripsi ini tidak bisa dipetakan ke satu bentuk umum.</p>}
           </> : <p className="muted small">Reviewer tidak mencantumkan tipe suara untuk produk ini.</p>}
         </div>
         <div className="stack">
-          <div className="eyebrow">Skor kualitas (0–10) · garis oranye = rata-rata {cat.label}</div>
+          <h3 className="h3">Skor kualitas (0–10)</h3><p className="tiny muted" style={{ marginTop: -8 }}>Garis hitam = rata-rata {cat.label}.</p>
           {mode === 'pemula'
             ? <ScoreBars p={p} keys={['overall', 'soundRate', ...tonal, 'soundstage', 'detail'].filter((k, i, a) => a.indexOf(k) === i)} st={st} />
             : <><ScoreBars p={p} keys={['overall', 'soundRate', ...tonal]} st={st} /><div style={{ height: 16 }} /><ScoreBars p={p} keys={[...tech, 'comfort', 'fit']} st={st} /></>}
@@ -146,32 +145,32 @@ export default function ProductPage() {
     </section>}
 
     <section className="section-tight">
-      <h2 className="h2" style={{ fontSize: 32, marginBottom: 16 }}>{mode === 'pemula' ? 'Yang perlu kamu tahu' : 'Spesifikasi lengkap'}</h2>
+      <h2 className="h2" style={{ marginBottom: 16 }}>{mode === 'pemula' ? 'Yang perlu kamu tahu' : 'Spesifikasi lengkap'}</h2>
       {mode === 'pemula' ? (lines.length ? <dl className="spec-dl">{lines.map((l, i) => <div key={i}><dt>{l.label}</dt><dd>{l.value}{l.hint && <span className="tiny muted" style={{ display: 'block' }}>{l.hint}</span>}</dd></div>)}</dl> : <p className="muted">Katalog hanya memuat nilai dan harga untuk produk ini. Pindah ke mode teknis untuk semua data.</p>)
         : <table className="ctable"><tbody>{techSpecs(p).map(([k, v], i) => <tr key={i}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>}
       <p className="tiny muted" style={{ marginTop: 12 }}>Data yang tidak tercantum di katalog tidak ditampilkan dan tidak ditebak.</p>
     </section>
 
     {(alt.cheaper || alt.upgrade || alt.near.length > 0) && <section className="section-tight">
-      <h2 className="h2" style={{ fontSize: 32, marginBottom: 16 }}>Alternatif</h2>
+      <h2 className="h2" style={{ marginBottom: 16 }}>Alternatif</h2>
       <div className="three" style={{ marginBottom: 24 }}>
         {alt.cheaper && <AltCard title="Lebih hemat, kualitas mirip" p={alt.cheaper} base={p} />}
         {alt.upgrade && <AltCard title="Kalau mau naik kelas" p={alt.upgrade} base={p} />}
         {alt.near[0] && <AltCard title="Rival di harga yang sama" p={alt.near[0]} base={p} />}
       </div>
-      {alt.near.length > 1 && <><div className="eyebrow" style={{ marginBottom: 8 }}>Harga mirip (±30%)</div><div className="plist">{alt.near.slice(1).map(x => <ProductRow key={x.id} p={x} />)}</div></>}
+      {alt.near.length > 1 && <><h3 className="h3" style={{ marginBottom: 12 }}>Harga mirip (±30%)</h3><div className="plist">{alt.near.slice(1).map(x => <ProductRow key={x.id} p={x} />)}</div></>}
     </section>}
-    <style>{`.spec-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 32px;margin:0}.spec-dl>div{border-top:1px solid var(--line);padding:12px 0}.spec-dl dt{font-size:13px;color:var(--muted);margin-bottom:3px}.spec-dl dd{margin:0;font-weight:500}`}</style>
+    <style>{`.spec-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px;margin:0}.spec-dl>div{background:var(--soft);border-radius:var(--r);padding:14px 16px}.spec-dl dt{font-size:15px;color:var(--muted);margin-bottom:3px}.spec-dl dd{margin:0;font-weight:600}.uses{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px}.uses div{background:var(--mint-100);border-radius:var(--r);padding:12px 16px;display:grid;gap:2px}.uses span{font-size:15px}`}</style>
   </article>
 }
 
 function AltCard({ title, p, base }: { title: string; p: Product; base: Product }) {
   const diff = p.price && base.price ? p.price - base.price : null
   return <div className="panel stack" style={{ ['--gap' as string]: '10px' }}>
-    <div className="eyebrow">{title}</div>
-    <Link to={`/produk/${p.id}`} style={{ fontWeight: 600, fontSize: 18, textDecoration: 'none' }}>{p.name}</Link>
-    <div className="row"><Grade g={tierOf(p)} /><Grade g={p.grades.gradeValue} /><span className="mono small">{fmtIDR(p.price)}</span></div>
+    <h3 className="h3">{title}</h3>
+    <Link to={`/produk/${p.id}`} style={{ fontWeight: 600, fontSize: 18 }}>{p.name}</Link>
+    <div className="row"><Grade g={tierOf(p)} /><Grade g={p.grades.gradeValue} /><span className="num" style={{ fontWeight: 600 }}>{fmtIDR(p.price)}</span></div>
     {diff != null && <span className="small" style={{ color: diff < 0 ? 'var(--ok)' : 'var(--warn)' }}>{diff < 0 ? 'Hemat ' : 'Tambah '}{fmtIDR(Math.abs(diff))}</span>}
-    <Link className="small" to={`/bandingkan?ids=${base.id},${p.id}`} style={{ fontWeight: 600 }}>Bandingkan langsung →</Link>
+    <Link className="label" to={`/bandingkan?ids=${base.id},${p.id}`}>Bandingkan langsung →</Link>
   </div>
 }

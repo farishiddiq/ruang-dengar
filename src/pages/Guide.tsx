@@ -60,10 +60,9 @@ export default function Guide() {
   if (cur === 'result' && result) return <Results a={a} recs={result.recs} catsUsed={result.cats} why={result.why} onEdit={() => setStep(0)} onBack={back} onCompare={ids => setCompare(ids)} catLabel={k => cats.get(k)?.label || k} />
 
   return <div className="wrap section-tight" style={{ maxWidth: 980 }}>
-    <div className="progress" aria-hidden="true">{steps.slice(0, -1).map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
-    <div className="row between" style={{ margin: '18px 0 26px' }}>
-      <span className="eyebrow">Pertanyaan {step + 1} dari {steps.length - 1}</span>
-      <Link to="/katalog" className="small muted">Lewati, langsung ke katalog →</Link>
+    <div className="row" style={{ flexWrap: 'nowrap', gap: 16, marginBottom: 'clamp(24px, 4vw, 40px)' }}>
+      <div className="progress" aria-hidden="true" style={{ flex: 1 }}>{steps.slice(0, -1).map((s, i) => <span key={s} className={i <= step ? 'on' : ''} />)}</div>
+      <span className="small" style={{ whiteSpace: 'nowrap' }}>{step + 1} dari {steps.length - 1}</span>
     </div>
 
     {cur === 'type' && <section className="stack fade-in" key="type">
@@ -85,7 +84,7 @@ export default function Guide() {
       <div className="wiz-opts">{BUDGETS.map(([l, lo, hi]) => <Opt key={l} on={!custom && a.budget[0] === lo && a.budget[1] === hi} onClick={() => { setCustom(false); setA({ ...a, budget: [lo, hi] }) }} title={l} desc={hi === Infinity && lo === 0 ? 'Tampilkan yang terbaik' : `${preview.cats.reduce((n, c) => n + catalog!.products.filter(p => p.cat === c && p.price != null && p.price >= lo && p.price <= hi).length, 0)} pilihan`} />)}</div>
       <div className="panel" style={{ marginTop: 8 }}>
         <label className="small" style={{ fontWeight: 600 }}>Atau tulis budget maksimal</label>
-        <div className="row" style={{ marginTop: 8, flexWrap: 'nowrap' }}><span className="mono">Rp</span><input className="input" inputMode="numeric" placeholder="misal 1500000" value={custom && a.budget[1] < Infinity ? a.budget[1] : ''} onChange={e => { const v = Number(e.target.value.replace(/\D/g, '')); setCustom(true); setA({ ...a, budget: [0, v || Infinity] }) }} /></div>
+        <div className="row" style={{ marginTop: 8, flexWrap: 'nowrap' }}><span>Rp</span><input className="input" inputMode="numeric" placeholder="misal 1500000" value={custom && a.budget[1] < Infinity ? a.budget[1] : ''} onChange={e => { const v = Number(e.target.value.replace(/\D/g, '')); setCustom(true); setA({ ...a, budget: [0, v || Infinity] }) }} /></div>
         <p className="tiny muted" style={{ marginTop: 6 }}>Kami juga menunjukkan pilihan sampai 15% di atas budget, ditandai jelas.</p>
       </div>
     </section>}
@@ -106,9 +105,9 @@ export default function Guide() {
       <div className="wiz-opts">{prioList.map(p => <Opt key={p.key} on={a.priorities.includes(p.key)} onClick={() => setA({ ...a, priorities: a.priorities.includes(p.key) ? a.priorities.filter(x => x !== p.key) : [...a.priorities, p.key].slice(-3) })} title={p.label} desc={`Dinilai dari ${p.note}`} />)}</div>
     </section>}
 
-    <div className="row between" style={{ marginTop: 32, borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-      <button className="btn ghost" onClick={back} disabled={step === 0}>← Kembali</button>
-      {cur !== 'type' && cur !== 'conn' && <button className="btn signal" onClick={next} disabled={cur === 'uses' && !a.uses.length}>{steps[step + 1] === 'result' ? 'Lihat rekomendasi →' : 'Lanjut →'}</button>}
+    <div className="wiz-bar row between">
+      {step > 0 ? <button className="btn ghost" onClick={back}>Kembali</button> : <Link to="/katalog" className="small">Lewati, langsung ke katalog</Link>}
+      {cur !== 'type' && cur !== 'conn' && <button className="btn" onClick={next} disabled={cur === 'uses' && !a.uses.length}>{steps[step + 1] === 'result' ? 'Lihat rekomendasi' : 'Lanjut'}</button>}
     </div>
   </div>
 }
@@ -125,21 +124,21 @@ function Results({ a, recs, catsUsed, why, onEdit, onBack, onCompare, catLabel }
   const budgetTxt = a.budget[1] === Infinity ? (a.budget[0] ? `di atas ${fmtIDR(a.budget[0])}` : 'tanpa batas') : `${a.budget[0] ? fmtIDR(a.budget[0]) + '–' : 'sampai '}${fmtIDR(a.budget[1])}`
 
   return <div className="wrap section-tight">
-    <div className="row between"><span className="eyebrow">Rekomendasi untukmu</span><div className="row"><button className="btn ghost sm" onClick={onBack}>← Ubah prioritas</button><button className="btn ghost sm" onClick={onEdit}>Mulai ulang</button></div></div>
-    <h1 className="h1" style={{ margin: '14px 0 10px', maxWidth: '20ch' }}>{top ? 'Ini pilihan yang paling cocok.' : 'Belum ada yang cocok.'}</h1>
+    <div className="row" style={{ marginBottom: 20 }}><button className="btn ghost sm" onClick={onBack}>Ubah prioritas</button><button className="btn ghost sm" onClick={onEdit}>Mulai ulang</button></div>
+    <h1 className="h1" style={{ margin: '0 0 12px', maxWidth: '20ch' }}>{top ? 'Ini pilihan yang paling cocok.' : 'Belum ada yang cocok.'}</h1>
     <p className="lede">Budget {budgetTxt}. Jenis yang kami pertimbangkan: {catsUsed.slice(0, 4).map((c, i) => <span key={c}>{i ? ', ' : ''}<Link to={`/kenali/${c}`}>{catLabel(c)}</Link> <span className="muted">({why[c]})</span></span>)}.</p>
     {!top && <div className="panel stack" style={{ marginTop: 24 }}><p>Tidak ada produk di katalog untuk kombinasi ini. Coba naikkan budget atau pilih “Terserah” untuk koneksi.</p><div><button className="btn" onClick={onBack}>Ubah jawaban</button></div></div>}
     {top && <>
       <section className="panel ink fade-in" style={{ marginTop: 28, display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 32 }}>
         <div className="stack">
-          <span className="eyebrow" style={{ color: '#f6a27f' }}>Pilihan utama · {catLabel(top.p.cat)}</span>
+          <span className="label" style={{ color: 'var(--lime-2)' }}>Pilihan utama, {catLabel(top.p.cat)}</span>
           <Link to={`/produk/${top.p.id}`} className="h1" style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>{top.p.name}</Link>
-          <div className="row" style={{ gap: 14 }}><Grade g={tierOf(top.p)} label="Tier" /><Grade g={top.p.grades.gradeValue} label="Value" /><span className="mono" style={{ fontSize: 22 }}>{fmtIDR(top.p.price)}</span></div>
-          <div className="row"><Link to={`/produk/${top.p.id}`} className="btn signal">Lihat detail</Link><Link className="btn ghost" style={{ color: 'var(--paper)', borderColor: '#4a4840' }} to={`/bandingkan?ids=${compareIds.join(',')}`} onClick={() => onCompare(compareIds)}>Bandingkan dengan alternatif</Link></div>
+          <div className="row" style={{ gap: 14 }}><Grade g={tierOf(top.p)} label="Tier" /><Grade g={top.p.grades.gradeValue} label="Value" /><span className="num" style={{ fontSize: 24, fontWeight: 600 }}>{fmtIDR(top.p.price)}</span></div>
+          <div className="row"><Link to={`/produk/${top.p.id}`} className="btn lime">Lihat detail</Link><Link className="btn" style={{ background: 'var(--forest-2)' }} to={`/bandingkan?ids=${compareIds.join(',')}`} onClick={() => onCompare(compareIds)}>Bandingkan dengan alternatif</Link></div>
         </div>
         <div className="stack">
-          <div><div className="eyebrow" style={{ color: '#a9a597' }}>Kenapa ini</div><ul className="list-dash plus" style={{ marginTop: 8 }}>{top.reasons.map(r => <li key={r}>{r}</li>)}</ul></div>
-          {top.tradeoffs.length > 0 && <div><div className="eyebrow" style={{ color: '#a9a597' }}>Yang kamu korbankan</div><ul className="list-dash minus" style={{ marginTop: 8 }}>{top.tradeoffs.map(r => <li key={r}>{r}</li>)}</ul></div>}
+          <div><h3 className="h3" style={{ color: 'var(--lime-2)' }}>Kenapa ini</h3><ul className="list-dash plus" style={{ marginTop: 8 }}>{top.reasons.map(r => <li key={r}>{r}</li>)}</ul></div>
+          {top.tradeoffs.length > 0 && <div><h3 className="h3" style={{ color: 'var(--lime-2)' }}>Yang kamu korbankan</h3><ul className="list-dash minus" style={{ marginTop: 8 }}>{top.tradeoffs.map(r => <li key={r}>{r}</li>)}</ul></div>}
         </div>
       </section>
       <style>{`@media (max-width: 760px){ .panel.ink{ grid-template-columns: 1fr !important; } }`}</style>
@@ -148,19 +147,19 @@ function Results({ a, recs, catsUsed, why, onEdit, onBack, onCompare, catLabel }
         {stretch && <RecCard title="Kalau bisa tambah sedikit" r={stretch} />}
       </div>}
       {others.length > 0 && <section className="section-tight">
-        <h2 className="h2" style={{ fontSize: 30, marginBottom: 12 }}>Pilihan lain yang cocok</h2>
-        <div className="plist">{others.map(r => <ProductRow key={r.p.id} p={r.p} showCat={catsUsed.length > 1} extra={<div className="tiny" style={{ marginTop: 6, color: 'var(--teal)' }}>{r.reasons[0]}{r.tradeoffs[0] ? <span style={{ color: 'var(--muted)' }}> · {r.tradeoffs[0]}</span> : null}</div>} />)}</div>
+        <h2 className="h2" style={{ marginBottom: 16 }}>Pilihan lain yang cocok</h2>
+        <div className="plist">{others.map(r => <ProductRow key={r.p.id} p={r.p} showCat={catsUsed.length > 1} extra={<div className="tiny" style={{ marginTop: 6, color: 'var(--green-deep)' }}>{r.reasons[0]}{r.tradeoffs[0] ? <span style={{ color: 'var(--muted)' }}>. {r.tradeoffs[0]}</span> : null}</div>} />)}</div>
       </section>}
-      <p className="tiny muted">Rekomendasi dihitung dari nilai reviewer, fitur, dan harga di katalog, relatif terhadap produk sejenis. Data yang tidak ada tidak dianggap bagus atau buruk, tapi disebut di bagian kompromi. {guideOf(top.p.cat) && <Link to={`/kenali/${top.p.cat}`}>Pelajari {catLabel(top.p.cat)} →</Link>}</p>
+      <p className="tiny muted">Rekomendasi dihitung dari nilai reviewer, fitur, dan harga di katalog, relatif terhadap produk sejenis. Data yang tidak ada tidak dianggap bagus atau buruk, tapi disebut di bagian kompromi. {guideOf(top.p.cat) && <Link to={`/kenali/${top.p.cat}`}>Pelajari {catLabel(top.p.cat)}</Link>}</p>
     </>}
   </div>
 }
 
 function RecCard({ title, r }: { title: string; r: Rec }) {
   return <div className="panel stack" style={{ ['--gap' as string]: '10px' }}>
-    <div className="eyebrow">{title}</div>
-    <Link to={`/produk/${r.p.id}`} style={{ fontWeight: 600, fontSize: 20, textDecoration: 'none' }}>{r.p.name}</Link>
-    <div className="row"><Grade g={tierOf(r.p)} /><Grade g={r.p.grades.gradeValue} /><span className="mono">{fmtIDR(r.p.price)}</span></div>
+    <span className="label">{title}</span>
+    <Link to={`/produk/${r.p.id}`} className="h3" style={{ textDecoration: 'none', color: 'var(--ink)' }}>{r.p.name}</Link>
+    <div className="row"><Grade g={tierOf(r.p)} /><Grade g={r.p.grades.gradeValue} /><span className="num" style={{ fontWeight: 600 }}>{fmtIDR(r.p.price)}</span></div>
     <ul className="list-dash plus small">{r.reasons.slice(0, 2).map(x => <li key={x}>{x}</li>)}</ul>
     {r.tradeoffs[0] && <ul className="list-dash minus small">{r.tradeoffs.slice(0, 2).map(x => <li key={x}>{x}</li>)}</ul>}
   </div>

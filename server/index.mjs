@@ -68,7 +68,7 @@ app.get('/api/catalog', (req, res) => {
   res.json(catalog);
 });
 
-app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y' }));
+app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
 app.use(express.static(DIST, { index: false, maxAge: '1h' }));
 app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(DIST, 'index.html')));
 

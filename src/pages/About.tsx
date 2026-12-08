@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { Grade, useTitle } from '../components/ui'
+import { Grade, Photo, useTitle } from '../components/ui'
+import { PHOTOS } from '../content/photos'
 import { useCatalog } from '../lib/catalog'
 
 export default function About() {
@@ -15,8 +16,7 @@ export default function About() {
     ['Impedansi', k => catalog!.products.filter(p => p.cat === k && p.impedance?.ohm).length / (stats[k]?.n || 1)],
   ]
   return <div className="wrap section-tight">
-    <div className="eyebrow">Tentang data</div>
-    <h1 className="h1" style={{ margin: '10px 0 12px', maxWidth: '18ch' }}>Dari mana datanya, dan cara membacanya.</h1>
+    <h1 className="h1" style={{ margin: '0 0 12px', maxWidth: '18ch' }}>Dari mana datanya, dan cara membacanya.</h1>
     <div className="two section-tight">
       <div className="stack">
         <h2 className="h3">Sumber</h2>
@@ -39,9 +39,9 @@ export default function About() {
       <h2 className="h2" style={{ fontSize: 32, marginBottom: 6 }}>Kelengkapan data per kategori</h2>
       <p className="muted small" style={{ marginBottom: 16 }}>Persentase produk yang punya data tersebut. Filter dan perbandingan hanya memakai data yang ada; yang kosong ditampilkan sebagai “tidak tersedia”, tidak pernah ditebak.</p>
       <div className="cscroll"><table className="ctable" style={{ minWidth: 900 }}>
-        <thead><tr><th>Kategori</th><td className="mono tiny">Produk</td>{cols.map(([l]) => <td key={l} className="mono tiny">{l}</td>)}</tr></thead>
-        <tbody>{catalog!.categories.map(c => <tr key={c.key}><th><Link to={`/katalog?cat=${c.key}`}>{c.label}</Link></th><td className="mono small">{c.count}</td>
-          {cols.map(([l, f]) => { const v = f(c.key); return <td key={l} className="mono small" style={{ color: v === 0 ? 'var(--faint)' : v < 0.5 ? 'var(--warn)' : 'var(--ink)' }}>{v ? `${Math.round(v * 100)}%` : '—'}</td> })}</tr>)}</tbody>
+        <thead><tr><th>Kategori</th><td className="small" style={{ fontWeight: 600 }}>Produk</td>{cols.map(([l]) => <td key={l} className="small" style={{ fontWeight: 600 }}>{l}</td>)}</tr></thead>
+        <tbody>{catalog!.categories.map(c => <tr key={c.key}><th><Link to={`/katalog?cat=${c.key}`}>{c.label}</Link></th><td className="num">{c.count}</td>
+          {cols.map(([l, f]) => { const v = f(c.key); return <td key={l} className="num" style={{ color: v === 0 ? 'var(--faint)' : v < 0.5 ? 'var(--warn)' : 'var(--ink)' }}>{v ? `${Math.round(v * 100)}%` : '—'}</td> })}</tr>)}</tbody>
       </table></div>
     </section>
     <section className="section-tight two">
@@ -56,6 +56,14 @@ export default function About() {
         <li>Kelebihan dan kekurangan: posisi nilai produk dibanding produk sejenis.</li>
         <li>Tipe suara: dibaca dari kata-kata tuning reviewer, misal “V Shape” atau “Balance Warm”.</li>
       </ul></div>
+    </section>
+    <section className="two section-tight" style={{ alignItems: 'start' }}>
+      <Photo name="phonograph" ratio="4 / 5" alt="Thomas Edison duduk di samping fonograf buatannya, sekitar 1877" caption="Edison dan fonografnya, sekitar 1877." />
+      <div className="stack">
+        <h2 className="h3">Foto di situs ini</h2>
+        <p>Produk di katalog digambar sebagai ilustrasi jenisnya, bukan foto produk. Foto suasana diambil dari koleksi terbuka dan ditampilkan hitam-putih. Lisensi share-alike tetap berlaku untuk versi yang diubah.</p>
+        <ul className="list-dash">{PHOTOS.map(p => <li key={p.src}><a href={p.page} target="_blank" rel="noopener">{p.title}</a>, {p.creator}, <a href={p.licenseUrl} target="_blank" rel="noopener">{p.license}</a></li>)}</ul>
+      </div>
     </section>
   </div>
 }

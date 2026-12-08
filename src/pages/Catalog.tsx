@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { ProductRow, Term, useTitle } from '../components/ui'
-import { DRIVER_LABELS, fmtShort, GROUPS, has, LISTENING, metric, SIG_LABELS, tierScore, useCases, useCatalog, USE_LABELS } from '../lib/catalog'
+import { Picker, ProductRow, Sheet, Term, useTitle } from '../components/ui'
+import { DRIVER_LABELS, fmtShort, has, LISTENING, metric, SIG_LABELS, tierScore, useCases, useCatalog, USE_LABELS } from '../lib/catalog'
 import type { Product } from '../lib/types'
 
 const SORTS: { key: string; label: string; needs?: string }[] = [
@@ -96,81 +96,76 @@ export default function CatalogPage() {
   const multiCat = new Set(results.map(p => p.cat)).size > 1
   const groupByCat = multiCat && !sort.startsWith('price')
 
-  const Filters = <aside className={`filters ${open ? 'open' : ''}`} aria-label="Filter">
-    <div className="filters-head"><b className="h3">Filter{activeCount ? ` (${activeCount})` : ''}</b><button className="btn sm" onClick={() => setOpen(false)}>Lihat {results.length} hasil</button></div>
-    <div className="fgroup">
-      <h4>Kategori {selCats.length > 0 && <button className="tiny" style={{ border: 0, background: 'none', color: 'var(--signal)' }} onClick={() => set('cat', null)}>reset</button>}</h4>
-      {GROUPS.map(g => {
-        const list = catalog!.categories.filter(c => c.group === g.key)
-        return <div key={g.key} style={{ marginBottom: 8 }}>
-          <div className="tiny muted" style={{ margin: '6px 0 2px' }}>{g.label}</div>
-          {list.map(c => <label key={c.key} className="check"><input type="checkbox" checked={selCats.includes(c.key)} onChange={() => toggleIn('cat', selCats, c.key)} />{c.label}<span className="n">{c.count}</span></label>)}
-        </div>
-      })}
-    </div>
+  const setPrice = (a: number, b: number) => { const n = new URLSearchParams(sp); if (a) n.set('min', String(a)); else n.delete('min'); if (b < Infinity) n.set('max', String(b)); else n.delete('max'); setSp(n, { replace: true }); setLimit(60) }
+  const priceKey = PRICE_PRESETS.find(([, a, b]) => min === a && max === b)?.[0] ?? (min || max < Infinity ? 'custom' : '')
+  const Radio = ({ name, on, onPick, children, n }: { name: string; on: boolean; onPick: () => void; children: React.ReactNode; n?: number }) =>
+    <label className="check"><input type="radio" name={name} checked={on} onChange={onPick} />{children}{n != null && <span className="n">{n}</span>}</label>
+
+  const FilterBody = <>
     <div className="fgroup">
       <h4>Budget</h4>
-      <div className="chips">{PRICE_PRESETS.map(([l, a, b]) => {
-        const on = min === a && max === b
-        return <button key={l} className={`chip ${on ? 'on' : ''}`} onClick={() => { const n = new URLSearchParams(sp); if (on) { n.delete('min'); n.delete('max') } else { if (a) n.set('min', String(a)); else n.delete('min'); if (b < Infinity) n.set('max', String(b)); else n.delete('max') } setSp(n, { replace: true }) }}>{l}</button>
-      })}</div>
-      <div className="row" style={{ marginTop: 10, flexWrap: 'nowrap' }}>
-        <input className="input" inputMode="numeric" placeholder="Min (Rp)" value={min || ''} onChange={e => set('min', e.target.value.replace(/\D/g, '') || null)} />
-        <input className="input" inputMode="numeric" placeholder="Maks (Rp)" value={max < Infinity ? max : ''} onChange={e => set('max', e.target.value.replace(/\D/g, '') || null)} />
+      <Radio name="price" on={!priceKey} onPick={() => setPrice(0, Infinity)}>Semua harga</Radio>
+      {PRICE_PRESETS.map(([l, a, b]) => <Radio key={l} name="price" on={priceKey === l} onPick={() => setPrice(a, b)}>{l}</Radio>)}
+      <div className="row" style={{ marginTop: 8, flexWrap: 'nowrap' }}>
+        <input className="input" inputMode="numeric" placeholder="Min (Rp)" aria-label="Harga minimum" value={min || ''} onChange={e => set('min', e.target.value.replace(/\D/g, '') || null)} />
+        <input className="input" inputMode="numeric" placeholder="Maks (Rp)" aria-label="Harga maksimum" value={max < Infinity ? max : ''} onChange={e => set('max', e.target.value.replace(/\D/g, '') || null)} />
       </div>
-      <p className="tiny muted" style={{ marginTop: 6 }}>Produk tanpa harga disembunyikan saat filter budget aktif.</p>
+      <p className="tiny muted" style={{ marginTop: 6 }}>Produk tanpa harga disembunyikan saat budget dipilih.</p>
     </div>
-    {facet.wl > 0 && facet.wd > 0 && <div className="fgroup"><h4>Koneksi</h4><div className="chips">
-      {[['', 'Semua'], ['wireless', `Nirkabel · ${facet.wl}`], ['wired', `Kabel · ${facet.wd}`]].map(([k, l]) => <button key={k} className={`chip ${conn === k ? 'on' : ''}`} onClick={() => set('conn', k || null)}>{l}</button>)}
-    </div></div>}
+    {facet.wl > 0 && facet.wd > 0 && <div className="fgroup"><h4>Koneksi</h4>
+      <Radio name="conn" on={!conn} onPick={() => set('conn', null)}>Semua</Radio>
+      <Radio name="conn" on={conn === 'wireless'} onPick={() => set('conn', 'wireless')} n={facet.wl}>Nirkabel</Radio>
+      <Radio name="conn" on={conn === 'wired'} onPick={() => set('conn', 'wired')} n={facet.wd}>Kabel</Radio>
+    </div>}
     {facet.uses.length > 1 && <div className="fgroup"><h4>Cocok untuk</h4>{facet.uses.map(([k, n]) => <label key={k} className="check"><input type="checkbox" checked={selUse.includes(k)} onChange={() => toggleIn('use', selUse, k)} />{USE_LABELS[k]}<span className="n">{n}</span></label>)}
-      <p className="tiny muted">Disimpulkan dari data produk (misal ada ANC, IP rating, nilai mic).</p></div>}
-    {facet.sig.length > 0 && <div className="fgroup"><h4><span>Tipe suara (<Term id="signature">?</Term>)</span></h4><div className="chips">{facet.sig.map(([k, n]) => <button key={k} className={`chip ${selSig.includes(k) ? 'on' : ''}`} onClick={() => toggleIn('sig', selSig, k)}>{SIG_LABELS[k]}<span className="n">{n}</span></button>)}</div>
-      <p className="tiny muted" style={{ marginTop: 6 }}>Dari deskripsi tuning reviewer. Tidak semua produk punya.</p></div>}
+      <p className="tiny muted">Disimpulkan dari data produk (ANC, IP rating, nilai mic).</p></div>}
+    {facet.sig.length > 0 && <div className="fgroup"><h4><span><Term id="signature">Tipe suara</Term></span></h4>{facet.sig.map(([k, n]) => <label key={k} className="check"><input type="checkbox" checked={selSig.includes(k)} onChange={() => toggleIn('sig', selSig, k)} />{SIG_LABELS[k]}<span className="n">{n}</span></label>)}
+      <p className="tiny muted">Dari deskripsi tuning reviewer. Tidak semua produk punya.</p></div>}
     {facet.feats.length > 0 && <div className="fgroup"><h4>Fitur</h4>{facet.feats.map(([f, n]) => <label key={f.key} className="check"><input type="checkbox" checked={selFeat.includes(f.key)} onChange={() => toggleIn('feat', selFeat, f.key)} />{f.term ? <Term id={f.term}>{f.label}</Term> : f.label}<span className="n">{n}</span></label>)}</div>}
     {facet.drv.length > 1 && <div className="fgroup"><h4><span>Jenis <Term id="driver">driver</Term></span></h4>{facet.drv.map(([k, n]) => <label key={k} className="check"><input type="checkbox" checked={selDrv.includes(k)} onChange={() => toggleIn('drv', selDrv, k)} />{DRIVER_LABELS[k]}<span className="n">{n}</span></label>)}</div>}
-    {facet.backs.length > 1 && <div className="fgroup"><h4><span><Term id="openback">Open / closed-back</Term></span></h4><div className="chips">{[['', 'Semua'], ...facet.backs.map(([k, n]) => [k, `${k === 'open' ? 'Open' : k === 'closed' ? 'Closed' : 'Semi-open'} · ${n}`])].map(([k, l]) => <button key={k} className={`chip ${back === k ? 'on' : ''}`} onClick={() => set('back', k || null)}>{l}</button>)}</div></div>}
+    {facet.backs.length > 1 && <div className="fgroup"><h4><span><Term id="openback">Open / closed-back</Term></span></h4>
+      <Radio name="back" on={!back} onPick={() => set('back', null)}>Semua</Radio>
+      {facet.backs.map(([k, n]) => <Radio key={k} name="back" on={back === k} onPick={() => set('back', k)} n={n}>{k === 'open' ? 'Open-back' : k === 'closed' ? 'Closed-back' : 'Semi-open'}</Radio>)}
+    </div>}
     <div className="fgroup">
-      <h4>Merek <span>{facet.brands.length}</span></h4>
-      {facet.brands.length > 10 && <input className="input" placeholder="Cari merek…" value={brandQ} onChange={e => setBrandQ(e.target.value)} style={{ marginBottom: 8, padding: '7px 10px', fontSize: 14 }} />}
-      <div style={{ maxHeight: 260, overflow: 'auto' }}>
-        {facet.brands.filter(([b]) => !brandQ || b.toLowerCase().includes(brandQ.toLowerCase())).slice(0, brandQ ? 50 : 14).map(([b, n]) => <label key={b} className="check"><input type="checkbox" checked={selBrands.includes(b)} onChange={() => toggleIn('brand', selBrands, b)} />{b}<span className="n">{n}</span></label>)}
-      </div>
+      <h4>Merek <span className="tiny muted">{facet.brands.length}</span></h4>
+      {facet.brands.length > 10 && <input className="input" placeholder="Cari merek" aria-label="Cari merek" value={brandQ} onChange={e => setBrandQ(e.target.value)} style={{ marginBottom: 8 }} />}
+      {facet.brands.filter(([b]) => !brandQ || b.toLowerCase().includes(brandQ.toLowerCase())).slice(0, brandQ ? 50 : 12).map(([b, n]) => <label key={b} className="check"><input type="checkbox" checked={selBrands.includes(b)} onChange={() => toggleIn('brand', selBrands, b)} />{b}<span className="n">{n}</span></label>)}
     </div>
-    {activeCount > 0 && <div style={{ padding: '16px 0' }}><button className="btn ghost sm" onClick={() => { const n = new URLSearchParams(); if (selCats.length) n.set('cat', selCats.join(',')); setSp(n) }}>Hapus semua filter</button></div>}
-  </aside>
+  </>
+  const clearAll = () => { const n = new URLSearchParams(); if (selCats.length) n.set('cat', selCats.join(',')); if (q) n.set('q', q); setSp(n) }
+  const catOpts = catalog!.categories.map(c => ({ value: c.key, label: c.label, n: c.count }))
 
   const groups = groupByCat ? catalog!.categories.map(c => ({ c, list: results.filter(p => p.cat === c.key) })).filter(g => g.list.length) : []
 
   return <div className="wrap section-tight">
     <div className="stack" style={{ marginBottom: 24 }}>
-      <div className="eyebrow">Katalog · {all.length} produk</div>
-      <div className="search"><span aria-hidden="true" style={{ fontSize: 22 }}>⌕</span><input value={q} onChange={e => set('q', e.target.value || null)} placeholder="Cari nama, merek, atau spesifikasi (misal: LDAC, planar, 4.4)…" aria-label="Cari produk" /></div>
+      <h1 className="h1">{selCats.length === 1 ? cats.get(selCats[0])?.label : 'Katalog'}</h1>
+      <div className="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg><input type="search" value={q} onChange={e => set('q', e.target.value || null)} placeholder="Cari nama, merek, atau fitur (LDAC, planar)" aria-label="Cari produk" /></div>
+      <div className="row cat-tools">
+        <Picker label="Kategori" values={selCats} onToggle={v => toggleIn('cat', selCats, v)} onClear={() => set('cat', null)} options={catOpts} placeholder="Semua" />
+        <Picker label="Urutkan" value={sort} onChange={v => set('sort', v === 'rank' ? null : v)} options={SORTS.map(s => ({ value: s.key, label: s.label }))} />
+        <button className="btn ghost filter-toggle" onClick={() => setOpen(true)}>Filter{activeCount ? <span className="cnt">{activeCount}</span> : null}</button>
+      </div>
     </div>
+    <Sheet open={open} onClose={() => setOpen(false)} title="Filter" foot={<div className="row" style={{ flexWrap: 'nowrap' }}>{activeCount > 0 && <button className="btn ghost" onClick={clearAll}>Reset</button>}<button className="btn block" onClick={() => setOpen(false)}>Lihat {results.length} produk</button></div>}>{FilterBody}</Sheet>
     <div className="cat-layout">
-      {Filters}
+      <aside className="filters" aria-label="Filter">{FilterBody}{activeCount > 0 && <button className="btn ghost sm" onClick={clearAll}>Hapus semua filter</button>}</aside>
       <div>
-        <div className="row between" style={{ marginBottom: 14 }}>
-          <div className="row">
-            <button className="btn ghost sm filter-toggle" onClick={() => setOpen(true)}>Filter{activeCount ? ` (${activeCount})` : ''}</button>
-            <span className="small"><b>{results.length}</b> produk{selCats.length === 1 && stats[selCats[0]] ? <span className="muted"> · Rp{fmtShort(stats[selCats[0]].priceMin || 0)}–{fmtShort(stats[selCats[0]].priceMax || 0)}</span> : null}</span>
-          </div>
-          <select className="select" value={sort} onChange={e => set('sort', e.target.value === 'rank' ? null : e.target.value)} aria-label="Urutkan">
-            {SORTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
-          </select>
-        </div>
-        {multiCat && sort !== 'price-asc' && sort !== 'price-desc' && <p className="notice" style={{ marginBottom: 18 }}>Hasil dikelompokkan per kategori karena nilai reviewer hanya bisa dibandingkan dengan produk sejenis.</p>}
-        {sort === 'sound' && <p className="tiny muted">Skor suara: rata-rata nilai kualitas dari reviewer (bukan seberapa banyak bass/treble).</p>}
-        {!results.length && <div className="panel stack"><h3 className="h3">Tidak ada yang cocok.</h3><p className="muted">Coba longgarkan budget atau hapus beberapa filter.</p></div>}
-        {groupByCat ? groups.map(g => <section key={g.c.key} style={{ marginBottom: 36 }}>
-          <div className="row between" style={{ marginBottom: 8 }}><h2 className="h2" style={{ fontSize: 30 }}>{g.c.label}</h2><button className="btn ghost sm" onClick={() => set('cat', g.c.key)}>Lihat {g.list.length} →</button></div>
+        <p style={{ marginBottom: 14 }}><b>{results.length}</b> produk{selCats.length === 1 && stats[selCats[0]] ? <span className="muted">, Rp{fmtShort(stats[selCats[0]].priceMin || 0)} sampai {fmtShort(stats[selCats[0]].priceMax || 0)}</span> : null}{activeCount > 0 && <> · <button className="linkish" onClick={clearAll}>hapus filter</button></>}</p>
+        {multiCat && groupByCat && <p className="notice" style={{ marginBottom: 18 }}>Dikelompokkan per kategori, karena nilai reviewer hanya bisa dibandingkan dengan produk sejenis.</p>}
+        {sort === 'sound' && <p className="tiny muted" style={{ marginBottom: 12 }}>Skor suara: rata-rata nilai kualitas dari reviewer (bukan seberapa banyak bass atau treble).</p>}
+        {!results.length && <div className="panel stack"><h3 className="h3">Tidak ada yang cocok.</h3><p>Coba longgarkan budget atau hapus beberapa filter.</p><div><button className="btn ghost" onClick={clearAll}>Hapus filter</button></div></div>}
+        {groupByCat ? groups.map(g => <section key={g.c.key} style={{ marginBottom: 40 }}>
+          <div className="row between" style={{ marginBottom: 12 }}><h2 className="h2" style={{ fontSize: 'clamp(24px, 2.6vw, 32px)' }}>{g.c.label}</h2><button className="btn ghost sm" onClick={() => set('cat', g.c.key)}>Lihat {g.list.length} →</button></div>
           <div className="plist">{g.list.slice(0, 6).map(p => <ProductRow key={p.id} p={p} />)}</div>
         </section>) : <>
           <div className="plist">{results.slice(0, limit).map(p => <ProductRow key={p.id} p={p} showCat={multiCat} />)}</div>
-          {results.length > limit && <div style={{ textAlign: 'center', marginTop: 24 }}><button className="btn ghost" onClick={() => setLimit(l => l + 60)}>Tampilkan lebih banyak ({results.length - limit} lagi)</button></div>}
+          {results.length > limit && <div style={{ textAlign: 'center', marginTop: 24 }}><button className="btn ghost" onClick={() => setLimit(l => l + 60)}>Tampilkan {Math.min(60, results.length - limit)} lagi</button></div>}
         </>}
-        <p className="tiny muted" style={{ marginTop: 24 }}>Tier = kualitas keseluruhan, Value = sepadan dengan harga (S tertinggi, E terendah). <Link to="/tentang-data">Cara membaca nilai →</Link></p>
+        <p className="tiny muted" style={{ marginTop: 24 }}>Tier = kualitas keseluruhan, Value = sepadan dengan harga (S tertinggi, E terendah). <Link to="/tentang-data">Cara membaca nilai</Link></p>
       </div>
     </div>
+    <style>{`.cat-tools .pick-wrap { min-width: 220px; } @media (max-width: 760px) { .cat-tools { display: grid; grid-template-columns: 1fr 1fr; } .cat-tools .pick-wrap { min-width: 0; } .cat-tools .pick-wrap:first-child { grid-column: 1 / -1; } .cat-tools .pick { font-size: 15px; padding: 0 12px; } }`}</style>
   </div>
 }

@@ -4,3 +4,8 @@ data
 *.log
 .claude
 .env
+
+# picture originals (credits live in src/content/photos.ts)
+assets/*
+!assets/credits.json
+.taste-skill
