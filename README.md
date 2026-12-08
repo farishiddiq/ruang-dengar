@@ -28,3 +28,6 @@ Pengembangan: `npm start` di satu terminal, `npm run dev` di terminal lain (Vite
 ## Deploy (Coolify)
 Build pack **Dockerfile**, port **3000**. Opsional: volume persisten ke `/app/data`.
 Perbarui snapshot bawaan: `npm run snapshot -- path/ke/kitab.xlsx server/snapshot.json`.
+
+Deploy otomatis: setiap push ke `main` memicu webhook GitHub → Coolify, lalu Coolify membangun ulang situs.
+Cache katalog disimpan di volume permanen `/app/data`.
