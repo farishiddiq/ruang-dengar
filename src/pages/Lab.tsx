@@ -26,8 +26,8 @@ export default function Lab() {
   useEffect(() => () => engine.stop(), [])
   return <div className="lab" style={{ minHeight: '100vh' }}>
     <section className="wrap section-tight">
-      <h1 className="h1" style={{ margin: '0 0 16px', maxWidth: '18ch' }}>Dengar sendiri apa maksud istilah audio.</h1>
-      <p className="lede">Semua demo memakai musik sintetis yang dibuat langsung di browser-mu, lalu diolah untuk memperagakan konsepnya. Ini alat belajar, bukan tiruan suara produk tertentu.</p>
+      <h1 className="h1" style={{ margin: '0 0 16px', maxWidth: '18ch' }}>Lab suara</h1>
+      <details className="audio-disclosure"><summary>Tentang demo</summary>Demo sintetis untuk belajar konsep, bukan tiruan suara produk tertentu.</details>
       <div style={{ marginTop: 20 }}><PlayBar /></div>
     </section>
     <div className="wrap"><div className="toggle" role="tablist">
@@ -65,7 +65,7 @@ function Explorer({ initial }: { initial: string | null }) {
           <span className="tiny muted" style={{ maxWidth: 360 }}>Garis putus-putus = pembanding. Batang hijau muda = spektrum musik yang sedang diputar.</span>
         </div>
         <div className="steps" style={{ marginTop: 12 }}>
-          <p className="small" style={{ marginBottom: 8 }}>Ubah tiap bagian dengan tombol + dan −:</p>
+          <p className="tiny muted">Atur EQ dengan + / −.</p>
           {BANDS.map(x => { const v = gains[x.key] ?? 0; const bump = (d: number) => { setPreset('custom'); setBand(x.key); apply({ ...gains, [x.key]: Math.max(-12, Math.min(12, v + d)) }) }
             return <div key={x.key} className={`step-row ${band === x.key ? 'on' : ''}`} style={{ marginBottom: 4 }}>
               <button className="lbl" onClick={() => setBand(x.key)}>{x.label}</button>

@@ -9,13 +9,13 @@ export default function Glossary() {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('')
   const [care, setCare] = useState<Care | ''>('')
-  const [mode, setMode] = useState<'simple' | 'all'>('all')
+  const [mode, setMode] = useState<'simple' | 'all'>('simple')
   const groups = [...new Set(GLOSSARY.map(t => t.group))]
   useEffect(() => { if (hash) setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300) }, [hash])
   const list = useMemo(() => GLOSSARY.filter(t => (!group || t.group === group) && (!care || t.care === care) && (!q || `${t.term} ${t.simple} ${t.technical}`.toLowerCase().includes(q.toLowerCase()))), [q, group, care])
   return <div className="wrap section-tight">
-    <h1 className="h1" style={{ margin: '0 0 16px' }}>Istilah audio, dalam bahasa manusia.</h1>
-    <p className="lede">{GLOSSARY.length} istilah. Tiap istilah punya penjelasan sederhana, penjelasan teknis, contoh, dan seberapa penting kamu perlu peduli saat membeli.</p>
+    <h1 className="h1" style={{ margin: '0 0 16px' }}>Kamus audio</h1>
+    <p className="lede">{GLOSSARY.length} istilah</p>
     <div className="search" style={{ margin: '24px 0 14px' }}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cari istilah, misal “ANC” atau “impedansi”" aria-label="Cari istilah" /></div>
     <div className="row gl-tools" style={{ marginBottom: 24, gap: 12 }}>
       <Picker label="Topik" value={group} onChange={setGroup} options={[{ value: '', label: 'Semua' }, ...groups.map(g => ({ value: g, label: g, n: GLOSSARY.filter(t => t.group === g).length }))]} />
@@ -36,7 +36,7 @@ export default function Glossary() {
             <p className="small"><b>Teknisnya:</b> {t.technical}</p>
             <p className="small"><b>Contoh:</b> {t.example}</p>
           </div>}
-          <p className="small" style={{ margin: 0, padding: '10px 14px', background: 'var(--mint-100)', borderRadius: 'var(--r)' }}><b>Saat membeli:</b> {t.why}</p>
+          {mode === 'all' ? <p className="small"><b>Saat membeli:</b> {t.why}</p> : <details className="audio-disclosure"><summary>Saat membeli</summary>{t.why}</details>}
         </div>
       </article>)}
       {!list.length && <p style={{ padding: '24px 0' }}>Tidak ada istilah yang cocok.</p>}

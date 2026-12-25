@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Illo } from '../components/Illo'
-import { Grade, ProductRow, Term, useTitle } from '../components/ui'
+import { Grade, ProductRow, useTitle } from '../components/ui'
 import { guideOf } from '../content/categories'
 import { fmtIDR, fmtShort, tierOf, useCatalog, useCompare } from '../lib/catalog'
 import { candidateCats, PRIORITIES, recommend, type Answers, type Rec } from '../lib/insights'
@@ -66,21 +66,21 @@ export default function Guide() {
     </div>
 
     {cur === 'type' && <section className="stack fade-in" key="type">
-      <h1 className="h1">Kamu sedang mencari apa?</h1>
-      <p className="lede">Belum tahu bedanya? Pilih “Belum tahu”, kami tentukan dari kebutuhanmu. Atau <Link to="/kenali">lihat perbedaan tiap jenis</Link>.</p>
+      <h1 className="h1">Cari apa?</h1>
+      <p className="lede">Pilih jenis atau <Link to="/kenali">lihat jenisnya</Link>.</p>
       <div className="wiz-opts">{TYPES.map(t => <Opt key={t.key} on={a.type === t.key} onClick={() => { setA({ ...a, type: t.key, uses: [], conn: 'any', priorities: [] }); setTimeout(next, 160) }} title={t.label} desc={t.d} illo={t.illo} />)}</div>
     </section>}
 
     {cur === 'uses' && <section className="stack fade-in" key="uses">
-      <h1 className="h1">Paling sering dipakai untuk apa?</h1>
+      <h1 className="h1">Dipakai untuk apa?</h1>
       <p className="lede">Pilih sampai dua.</p>
       <div className="wiz-opts">{useList.map(u => <Opt key={u.key} on={a.uses.includes(u.key)} onClick={() => setA({ ...a, uses: a.uses.includes(u.key) ? a.uses.filter(x => x !== u.key) : [...a.uses, u.key].slice(-2) })} title={u.label} desc={u.d} />)}</div>
-      {a.uses.length > 0 && preview.cats.length > 0 && <p className="small muted">Jenis yang cocok: {preview.cats.slice(0, 4).map(c => <span key={c}><b style={{ color: 'var(--ink)' }}>{cats.get(c)?.label}</b> ({preview.why[c]}); </span>)}</p>}
+      {a.uses.length > 0 && preview.cats.length > 0 && <details className="audio-disclosure"><summary>Jenis yang cocok</summary>{preview.cats.slice(0,4).map(c=><p key={c}><b>{cats.get(c)?.label}</b> · {preview.why[c]}</p>)}</details>}
     </section>}
 
     {cur === 'budget' && <section className="stack fade-in" key="budget">
       <h1 className="h1">Berapa budget-mu?</h1>
-      {priceRange && <p className="lede">Di katalog, pilihan yang cocok berkisar <b>Rp{fmtShort(priceRange[0])}</b> sampai <b>Rp{fmtShort(priceRange[1])}</b>.</p>}
+      {priceRange && <p className="lede">Kisaran <b>Rp{fmtShort(priceRange[0])}</b> sampai <b>Rp{fmtShort(priceRange[1])}</b>.</p>}
       <div className="wiz-opts">{BUDGETS.map(([l, lo, hi]) => <Opt key={l} on={!custom && a.budget[0] === lo && a.budget[1] === hi} onClick={() => { setCustom(false); setA({ ...a, budget: [lo, hi] }) }} title={l} desc={hi === Infinity && lo === 0 ? 'Tampilkan yang terbaik' : `${preview.cats.reduce((n, c) => n + catalog!.products.filter(p => p.cat === c && p.price != null && p.price >= lo && p.price <= hi).length, 0)} pilihan`} />)}</div>
       <div className="panel" style={{ marginTop: 8 }}>
         <label className="small" style={{ fontWeight: 600 }}>Atau tulis budget maksimal</label>
@@ -90,8 +90,8 @@ export default function Guide() {
     </section>}
 
     {cur === 'conn' && <section className="stack fade-in" key="conn">
-      <h1 className="h1">Nirkabel atau pakai kabel?</h1>
-      <p className="lede">Nirkabel lebih praktis. Kabel memberi suara lebih bagus per rupiah dan tanpa jeda, tapi HP tanpa colokan 3.5 mm butuh <Term id="dac">dongle DAC</Term>.</p>
+      <h1 className="h1">Pilih koneksi</h1>
+      <p className="lede">Nirkabel praktis, kabel tanpa jeda.</p>
       <div className="wiz-opts">
         <Opt on={a.conn === 'wireless'} onClick={() => { setA({ ...a, conn: 'wireless' }); setTimeout(next, 160) }} title="Nirkabel" desc="Bluetooth, tanpa kabel" illo="tws" />
         <Opt on={a.conn === 'wired'} onClick={() => { setA({ ...a, conn: 'wired' }); setTimeout(next, 160) }} title="Kabel" desc="Kualitas maksimal, tanpa baterai" illo="iem" />
@@ -101,7 +101,7 @@ export default function Guide() {
 
     {cur === 'priorities' && <section className="stack fade-in" key="prio">
       <h1 className="h1">Apa yang paling penting?</h1>
-      <p className="lede">Pilih sampai tiga. Urutannya tidak masalah.</p>
+      <p className="lede">Pilih hingga 3.</p>
       <div className="wiz-opts">{prioList.map(p => <Opt key={p.key} on={a.priorities.includes(p.key)} onClick={() => setA({ ...a, priorities: a.priorities.includes(p.key) ? a.priorities.filter(x => x !== p.key) : [...a.priorities, p.key].slice(-3) })} title={p.label} desc={`Dinilai dari ${p.note}`} />)}</div>
     </section>}
 
@@ -125,7 +125,7 @@ function Results({ a, recs, catsUsed, why, onEdit, onBack, onCompare, catLabel }
 
   return <div className="wrap section-tight">
     <div className="row" style={{ marginBottom: 20 }}><button className="btn ghost sm" onClick={onBack}>Ubah prioritas</button><button className="btn ghost sm" onClick={onEdit}>Mulai ulang</button></div>
-    <h1 className="h1" style={{ margin: '0 0 12px', maxWidth: '20ch' }}>{top ? 'Ini pilihan yang paling cocok.' : 'Belum ada yang cocok.'}</h1>
+    <h1 className="h1" style={{ margin: '0 0 12px', maxWidth: '20ch' }}>{top ? 'Pilihanmu' : 'Belum ada yang cocok.'}</h1>
     <p className="lede">Budget {budgetTxt}. Jenis yang kami pertimbangkan: {catsUsed.slice(0, 4).map((c, i) => <span key={c}>{i ? ', ' : ''}<Link to={`/kenali/${c}`}>{catLabel(c)}</Link> <span className="muted">({why[c]})</span></span>)}.</p>
     {!top && <div className="panel stack" style={{ marginTop: 24 }}><p>Tidak ada produk di katalog untuk kombinasi ini. Coba naikkan budget atau pilih “Terserah” untuk koneksi.</p><div><button className="btn" onClick={onBack}>Ubah jawaban</button></div></div>}
     {top && <>

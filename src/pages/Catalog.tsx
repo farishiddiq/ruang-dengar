@@ -140,7 +140,7 @@ export default function CatalogPage() {
 
   return <div className="wrap section-tight">
     <div className="rd-catalog-head stack">
-      <div className="rd-catalog-top"><div><span className="rd-kicker">Pilih dengan data / Katalog</span><h1 className="h1">{selCats.length === 1 ? cats.get(selCats[0])?.label : 'Temukan perangkatmu.'}</h1><p className="muted">Cari, saring, dan bandingkan produk sesuai kebutuhanmu.</p></div><div className="rd-catalog-stat"><span>{results.length.toLocaleString('id-ID')}</span><small>Produk ditemukan</small></div></div>
+      <div className="rd-catalog-top"><div><span className="rd-kicker">Pilih dengan data / Katalog</span><h1 className="h1">{selCats.length === 1 ? cats.get(selCats[0])?.label : 'Katalog'}</h1></div><div className="rd-catalog-stat"><span>{results.length.toLocaleString('id-ID')}</span><small>Produk ditemukan</small></div></div>
       <div className="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg><input type="search" value={q} onChange={e => set('q', e.target.value || null)} placeholder="Cari nama, merek, atau fitur (LDAC, planar)" aria-label="Cari produk" /></div>
       <div className="row cat-tools">
         <Picker label="Kategori" values={selCats} onToggle={v => toggleIn('cat', selCats, v)} onClear={() => set('cat', null)} options={catOpts} placeholder="Semua" />
@@ -153,8 +153,8 @@ export default function CatalogPage() {
       <aside className="filters" aria-label="Filter">{FilterBody}{activeCount > 0 && <button className="btn ghost sm" onClick={clearAll}>Hapus semua filter</button>}</aside>
       <div>
         <p className="rd-catalog-results" aria-live="polite"><b>{results.length}</b> produk{selCats.length === 1 && stats[selCats[0]] ? <span className="muted">, Rp{fmtShort(stats[selCats[0]].priceMin || 0)} sampai {fmtShort(stats[selCats[0]].priceMax || 0)}</span> : null}{activeCount > 0 && <> · <button className="linkish" onClick={clearAll}>hapus filter</button></>}</p>
-        {multiCat && groupByCat && <p className="notice" style={{ marginBottom: 18 }}>Dikelompokkan per kategori, karena nilai reviewer hanya bisa dibandingkan dengan produk sejenis.</p>}
-        {sort === 'sound' && <p className="tiny muted" style={{ marginBottom: 12 }}>Skor suara: rata-rata nilai kualitas dari reviewer (bukan seberapa banyak bass atau treble).</p>}
+        {multiCat && groupByCat && <p className="notice" style={{ marginBottom: 18 }}>Tier berlaku per kategori.</p>}
+        {sort === 'sound' && <p className="tiny muted" style={{ marginBottom: 12 }}>Skor suara = kualitas, bukan jumlah bass/treble.</p>}
         {!results.length && <div className="panel stack"><h3 className="h3">Tidak ada yang cocok.</h3><p>Coba longgarkan budget atau hapus beberapa filter.</p><div><button className="btn ghost" onClick={clearAll}>Hapus filter</button></div></div>}
         {groupByCat ? groups.map(g => <section key={g.c.key} style={{ marginBottom: 40 }}>
           <div className="row between" style={{ marginBottom: 12 }}><h2 className="h2" style={{ fontSize: 'clamp(24px, 2.6vw, 32px)' }}>{g.c.label}</h2><button className="btn ghost sm" onClick={() => set('cat', g.c.key)}>Lihat {g.list.length} →</button></div>

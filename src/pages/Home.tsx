@@ -1,149 +1,93 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { Curve } from '../components/Curve'
 import { Illo } from '../components/Illo'
-import { Photo, Term, useTitle } from '../components/ui'
-import { sigOf } from '../content/signatures'
-import { fmtShort, useCatalog } from '../lib/catalog'
+import { AudioIcon } from '../components/AudioIcon'
+import { CompareToggle, Grade, useTitle } from '../components/ui'
+import { fmtIDR, tierOf, tierScore, useCatalog } from '../lib/catalog'
+import type { Product } from '../lib/types'
 
-const MAIN = ['tws', 'iem', 'headphone-wireless', 'headphone-wired', 'ows', 'gaming', 'speaker-bt', 'dac-dongle']
-const DESCRIPTIONS: Record<string, string> = {
-  tws: 'Praktis untuk setiap hari', iem: 'Detail dengan kabel',
-  'headphone-wireless': 'Nyaman tanpa kabel', 'headphone-wired': 'Untuk sesi dengar serius',
-  ows: 'Telinga tetap terbuka', gaming: 'Komunikasi saat bermain',
-  'speaker-bt': 'Suara untuk satu ruangan', 'dac-dongle': 'Upgrade dari sumber suara',
-}
-const WAYS = [
-  { number: '01', title: 'Bantu pilih', text: 'Belum tahu harus mulai dari mana? Sesuaikan dengan kebutuhan, budget, dan prioritasmu.', to: '/pilih', cta: 'Mulai panduan', icon: 'compass' },
-  { number: '02', title: 'Kenali perangkat', text: 'Pelajari perbedaan TWS, IEM, headphone, speaker, dan kapan tiap jenis masuk akal.', to: '/kenali', cta: 'Pelajari jenis', icon: 'headphones' },
-  { number: '03', title: 'Bandingkan produk', text: 'Susun hingga empat pilihan dan bandingkan harga, fitur, serta penilaian berdampingan.', to: '/bandingkan', cta: 'Buka perbandingan', icon: 'compare' },
-  { number: '04', title: 'Lab suara', text: 'Coba karakter suara dan EQ secara interaktif sebelum memutuskan selera dengarmu.', to: '/lab', cta: 'Dengar bedanya', icon: 'wave' },
+const CATEGORIES = [
+  ['tws', 'TWS'], ['iem', 'IEM'], ['headphone-wireless', 'Headphone'],
+  ['headphone-wired', 'Kabel'], ['ows', 'Open-ear'], ['gaming', 'Gaming'],
+  ['speaker-bt', 'Speaker'], ['dac-dongle', 'DAC'],
 ] as const
+const BUDGETS = [
+  ['< 500rb', 'max=500000'], ['500rb–1jt', 'min=500000&max=1000000'],
+  ['1–2jt', 'min=1000000&max=2000000'], ['2jt+', 'min=2000000'],
+] as const
+const sortRank = (a: Product, b: Product) => (tierScore(b) ?? -1) - (tierScore(a) ?? -1) || (b.gradeScores.gradeValue ?? -1) - (a.gradeScores.gradeValue ?? -1) || a.order - b.order
 
-function Arrow({ diagonal = false }: { diagonal?: boolean }) {
-  return <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d={diagonal ? 'M5 15 15 5M5 5h10v10' : 'M3 10h13m-5-5 5 5-5 5'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
-}
-function WayIcon({ kind }: { kind: typeof WAYS[number]['icon'] }) {
-  return <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {kind === 'compass' ? <><circle cx="16" cy="16" r="12" /><path d="m20 12-2.5 5.5L12 20l2.5-5.5L20 12Z" /></> : kind === 'headphones' ? <><path d="M6 18v-3a10 10 0 0 1 20 0v3" /><rect x="4" y="16" width="7" height="12" rx="3" /><rect x="21" y="16" width="7" height="12" rx="3" /></> : kind === 'compare' ? <><rect x="3" y="6" width="11" height="21" rx="2" /><rect x="18" y="6" width="11" height="21" rx="2" /><path d="M6 12h5m-5 5h5m10-5h5m-5 5h5" /></> : <><path d="M3 16h4l3-7 4 15 4-19 4 22 3-11h4" /></>}
-  </svg>
-}
-function SectionHeading({ eyebrow, title, text, action, id }: { eyebrow: string; title: string; text?: string; action?: React.ReactNode; id?: string }) {
-  return <div className="rd-section-head">
-    <div><span className="rd-kicker">{eyebrow}</span><h2 id={id} className="rd-section-title">{title}</h2>{text && <p className="rd-section-copy">{text}</p>}</div>
-    {action && <div className="rd-section-action">{action}</div>}
+function ScorePreview({ product }: { product: Product }) {
+  const keys: [string,string][] = [['bass','Bass'],['vocal','Vokal'],['treble','Treble'],['overall','Suara'],['soundRate','Suara'],['detail','Detail'],['power','Tenaga']]
+  const rows = keys.filter(([k],i) => Number.isFinite(product.scores[k]) && !(k==='soundRate' && Number.isFinite(product.scores.overall)) && i>=0).slice(0,3)
+  if (!rows.length) return <Illo kind={product.cat} size={94}/>
+  return <div className="audio-score-preview"><div className="audio-score-top"><Illo kind={product.cat} size={29}/><span>SKOR</span></div>
+    {rows.map(([k,label]) => <div className="audio-score-mini" key={k}><span>{label}</span><i aria-hidden="true"><i style={{width:Math.max(0,Math.min(100,product.scores[k]*10))+'%'}}/></i><b>{product.scores[k].toLocaleString('id-ID',{maximumFractionDigits:1})}</b></div>)}
   </div>
 }
-
 export default function Home() {
   useTitle('')
-  const { catalog, stats } = useCatalog()
+  const { catalog } = useCatalog()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const n = catalog?.products.length
-  const brands = catalog ? new Set(catalog.products.map(p => p.brand).filter(Boolean)).size : null
-  const cats = catalog?.categories || []
-  const main = MAIN.map(k => cats.find(c => c.key === k)).filter((c): c is NonNullable<typeof c> => Boolean(c))
-  const rest = cats.filter(c => !MAIN.includes(c.key))
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const text = query.trim()
-    navigate('/katalog' + (text ? '?' + new URLSearchParams({ q: text }).toString() : ''))
+  const [active, setActive] = useState('tws')
+  const categories = catalog?.categories ?? []
+  const featured = useMemo(() => {
+    const list = (catalog?.products ?? []).filter(p => p.cat === active)
+    return [...list].sort(sortRank).slice(0, 6)
+  }, [catalog, active])
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const q = query.trim()
+    navigate('/katalog' + (q ? '?' + new URLSearchParams({ q }).toString() : ''))
   }
-
-  return <div className="rd-home">
-    <section className="wrap rd-hero" aria-labelledby="hero-title">
-      <div className="rd-hero-main">
-        <div className="rd-hero-copy">
-          <span className="rd-kicker"><span className="rd-indicator" /> Panduan audio untuk semua</span>
-          <h1 id="hero-title">Temukan suara<br className="rd-break" /> <em>yang cocok.</em></h1>
-          <p>Perangkat audio terbaik bukan selalu yang termahal. Temukan pilihan sesuai selera, kebutuhan, dan budgetmu berdasarkan data <strong>Kitab Audio.</strong></p>
-          <div className="rd-hero-actions">
-            <Link to="/pilih" className="btn rd-primary">Bantu aku memilih <Arrow /></Link>
-            <Link to="/katalog" className="btn ghost rd-secondary">Jelajahi katalog <Arrow diagonal /></Link>
-          </div>
-          <div className="rd-hero-proof" aria-label="Informasi katalog">
-            <div><span>{n ? n.toLocaleString('id-ID') : '—'}</span><small>Produk terkurasi</small></div>
-            <div><span>{cats.length || '—'}</span><small>Kategori perangkat</small></div>
-            <div><span>{brands?.toLocaleString('id-ID') ?? '—'}</span><small>Merek perangkat</small></div>
-          </div>
-          {catalog && <p className="rd-data-note">Data terakhir: {new Date(catalog.generatedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} <span>·</span> <Link to="/tentang-data">Sumber & metode</Link></p>}
-        </div>
-        <div className="rd-hero-visual" aria-label="Ilustrasi studio perangkat audio">
-          <img className="rd-hero-image" src="/img/hero-headphones.webp" alt="Ilustrasi konseptual headphone over-ear berwarna grafit" fetchPriority="high" width="960" height="1200" />
-          <div className="rd-art-top"><span>RUANG DENGAR<span className="rd-art-dot">.</span></span><span>FIELD NOTES / 01</span></div>
-          <div className="rd-art-bottom"><div><span>LISTEN WITH INTENTION</span><p>Lebih dekat dengan suara.</p></div><svg width="82" height="38" viewBox="0 0 82 38" fill="none" aria-hidden="true">{[9, 20, 13, 28, 37, 19, 29, 12, 22, 8].map((h, i) => <rect key={i} x={i * 8 + 2} y={(38 - h) / 2} width="3.5" height={h} rx="1.75" fill="currentColor" />)}</svg></div>
-          <span className="rd-art-disclosure">Ilustrasi konsep · bukan produk katalog</span>
-        </div>
+  return <div className="wrap audio-discover">
+    <section className="audio-find" aria-label="Temukan perangkat audio">
+      <div className="audio-find-main">
+        <div className="audio-find-title"><h1>Cari audio<span>.</span></h1><span>{catalog ? catalog.products.length.toLocaleString('id-ID') + ' produk' : 'Katalog audio'}<span className="audio-find-meta"> · {categories.length || '—'} jenis</span></span></div>
+        <form className="audio-search" onSubmit={submit}>
+          <AudioIcon kind="search" />
+          <input type="search" id="home-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Cari Sony, IEM, ANC…" aria-label="Cari perangkat audio" />
+          <button type="submit" aria-label="Cari" className="btn">Cari <AudioIcon kind="arrow" size={17} /></button>
+        </form>
+        <div className="audio-budget"><span>Budget</span>{BUDGETS.map(([label, q]) => <Link key={q} to={'/katalog?' + q}>{label}</Link>)}</div>
       </div>
-      <form className="rd-discovery" onSubmit={submit} aria-label="Cari perangkat audio">
-        <div className="rd-search-field">
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="1.7"/><path d="m16 16 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
-          <div><label htmlFor="rd-home-search">Sudah punya incaran?</label><input id="rd-home-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Cari merek, produk, atau fitur..." /></div>
-          <button type="submit" className="btn rd-search-submit">Cari <Arrow /></button>
-        </div>
-        <div className="rd-quick-budget" aria-label="Cari berdasarkan budget"><span>Budget populer</span><div><Link to="/katalog?max=500000">&lt; Rp500rb</Link><Link to={'/katalog?min=500000&max=1000000'}>Rp500rb–1jt</Link><Link to={'/katalog?min=1000000&max=2000000'}>Rp1–2jt</Link></div></div>
-      </form>
+      <Link to="/pilih" className="audio-assistant">
+        <div className="audio-assistant-copy"><span className="audio-assistant-icon"><AudioIcon kind="guide" /></span><div><strong>Bingung pilih?</strong><small>5 pertanyaan</small></div><AudioIcon kind="arrow" /></div>
+        <img src="/img/hero-headphones.webp" alt="" loading="lazy" />
+      </Link>
     </section>
-
-    <section className="wrap rd-section" aria-labelledby="ways-heading">
-      <SectionHeading id="ways-heading" eyebrow="01 / Mulai dari sini" title="Seberapa jauh kamu ingin tahu?" text="Pilih langkah yang cocok denganmu. Tidak perlu paham istilah audio dulu." />
-      <div className="rd-ways">
-        {WAYS.map(w => <Link className="rd-way" to={w.to} key={w.to} data-rise>
-          <div className="rd-way-top"><WayIcon kind={w.icon} /><span>{w.number}</span></div>
-          <h3>{w.title}</h3><p>{w.text}</p><span className="rd-card-cta">{w.cta}<Arrow /></span>
-        </Link>)}
+    <section className="audio-block" aria-labelledby="audio-categories">
+      <div className="audio-section-top"><h2 id="audio-categories">Kategori</h2><Link to="/kenali">Lihat semua <AudioIcon kind="arrow" size={15} /></Link></div>
+      <div className="audio-categories">
+        {CATEGORIES.map(([key, label]) => {
+          const category = categories.find(c => c.key === key)
+          return <Link to={'/katalog?cat=' + key} className="audio-category" key={key} aria-label={'Katalog ' + label}>
+            <div className="audio-category-icon"><Illo kind={key} size={76} /></div><b>{label}</b><small>{category?.count != null ? category.count + ' produk' : ''}</small>
+          </Link>
+        })}
       </div>
     </section>
-
-    <section className="rd-categories" aria-labelledby="category-heading">
-      <div className="wrap rd-section">
-        <SectionHeading id="category-heading" eyebrow="02 / Jenis perangkat" title="Untuk setiap cara mendengar." text="Jelajahi jenisnya, pahami kelebihan dan kompromi, lalu lihat produk dalam kategori yang sama." action={<Link to="/kenali" className="rd-text-link">Semua jenis perangkat <Arrow /></Link>} />
-        <div className="rd-cat-grid">
-          {cats.length ? main.map(c => {
-            const price = stats[c.key]
-            return <article className="rd-cat" key={c.key} data-rise>
-              <Link className="rd-cat-main" to={'/katalog?cat=' + encodeURIComponent(c.key)} aria-label={'Lihat katalog ' + c.label}>
-                <div className="rd-cat-art"><Illo kind={c.key} size={112} /><span>{c.count} produk</span><Arrow diagonal /></div>
-                <div className="rd-cat-name"><h3>{c.label.replace(/\s*\(.*\)/, '')}</h3><p>{DESCRIPTIONS[c.key] ?? 'Jelajahi pilihan produk'}</p></div>
-              </Link>
-              <div className="rd-cat-foot"><span>{price?.priceMin != null && price?.priceMax != null ? 'Rp' + fmtShort(price.priceMin) + '–' + fmtShort(price.priceMax) : 'Lihat harga di katalog'}</span><Link to={'/kenali/' + c.key}>Kenali <Arrow /></Link></div>
-            </article>
-          }) : MAIN.map(k => <Link key={k} to={'/katalog?cat=' + k} className="rd-cat rd-cat-fallback"><div className="rd-cat-art"><Illo kind={k} size={92} /><Arrow diagonal /></div><h3>{k === 'tws' ? 'TWS' : k === 'iem' ? 'IEM' : k.replace(/-/g, ' ')}</h3></Link>)}
-        </div>
-        {rest.length > 0 && <div className="rd-more-cats"><span>Kategori lainnya</span><div>{rest.map(c => <Link to={'/katalog?cat=' + encodeURIComponent(c.key)} key={c.key}>{c.label} <small>{c.count}</small></Link>)}</div></div>}
+    <section className="audio-block" aria-labelledby="audio-picks">
+      <div className="audio-section-top"><h2 id="audio-picks">Tier tertinggi</h2><Link to={'/katalog?cat=' + active}>Semua <AudioIcon kind="arrow" size={15} /></Link></div>
+      <div className="audio-tabs" aria-label="Kategori pilihan">
+        {CATEGORIES.map(([key, label]) => <button key={key} aria-pressed={active === key} className={active === key ? 'on' : ''} onClick={() => setActive(key)}>{label}</button>)}
       </div>
+      <div className="audio-pick-grid" aria-live="polite">
+        {featured.length > 0 ? featured.map(p => <article className="audio-pick" key={p.id}>
+          <div className="audio-pick-art"><Link to={'/produk/' + p.id} aria-label={'Detail ' + p.name}><ScorePreview product={p} /></Link><CompareToggle id={p.id} compact /></div>
+          <Link className="audio-pick-name" to={'/produk/' + p.id}>{p.name}</Link>
+          <div className="audio-pick-bottom"><strong>{p.price != null ? fmtIDR(p.price) : '—'}</strong><div className="audio-pick-ratings"><Grade g={tierOf(p)} label="Tier" /><Grade g={p.grades.gradeValue} label="Value" /></div></div>
+        </article>) : <div className="audio-empty">{catalog ? 'Belum ada produk.' : 'Memuat katalog…'}</div>}
+      </div>
+      <small className="audio-caption">Skor kualitas reviewer, bukan jumlah bass. Bandingkan sesama jenis.</small>
     </section>
-
-    <section className="wrap rd-section rd-feature" aria-labelledby="lab-heading">
-      <div className="rd-lab-text">
-        <span className="rd-kicker">03 / Ruang eksperimen</span>
-        <h2 id="lab-heading">Karakter suara.<br /><em>Bukan sekadar angka.</em></h2>
-        <p>Dengar perbedaan <Term id="v-shape">V-shape</Term>, netral, bass tebal, dan karakter suara lainnya. Ubah EQ secara langsung di lab untuk menemukan selera dengarmu.</p>
-        <Link to="/lab" className="btn rd-lab-cta">Masuk Lab Suara <Arrow /></Link>
-        <small>Grafik ilustrasi konsep, bukan pengukuran perangkat.</small>
-      </div>
-      <div className="rd-lab-viz">
-        <div className="rd-lab-viz-top"><span><span className="rd-indicator" /> FREQUENCY RESPONSE</span><span>20 Hz — 20 kHz</span></div>
-        <Curve gains={sigOf('neutral')!.gains} compare={sigOf('v-shape')!.gains} dark height={245} label="Netral" compareLabel="V-shape" />
-        <div className="rd-lab-legend"><span><i /> Netral</span><span><i /> V-shape</span></div>
-      </div>
-    </section>
-
-    <section className="wrap rd-section rd-faq-section">
-      <div className="rd-faq-intro" data-rise>
-        <span className="rd-kicker">04 / Dasar sebelum membeli</span><h2 className="rd-section-title">Biar tidak salah pilih.</h2>
-        <p className="rd-section-copy">Enam hal kecil yang sering bikin orang membeli perangkat audio yang salah.</p>
-        <Photo name="driver" ratio="4 / 3" alt="Driver speaker bulat dilihat dari depan" caption="Driver: bagian yang bergetar menghasilkan suara." />
-      </div>
-      <div className="faq rd-faq" data-rise>
-        <details open><summary>Tier S di TWS sama dengan tier S di IEM?</summary><p>Tidak. Nilai hanya bisa dibandingkan dengan produk sejenis. TWS dibandingkan dengan TWS, IEM dengan IEM. <Term id="tier">Apa itu tier?</Term></p></details>
-        <details><summary>LDAC berguna di iPhone?</summary><p>Tidak. iPhone menggunakan <Term id="aac">AAC</Term> atau SBC, bukan <Term id="ldac">LDAC</Term>. Jangan bayar lebih demi LDAC kalau perangkatmu tidak mendukungnya.</p></details>
-        <details><summary>Kenapa headphone-ku pelan kalau dicolok ke HP?</summary><p>Tingkat suara dipengaruhi sensitivitas, <Term id="impedance">impedansi</Term>, dan tenaga sumber. Sebagian headphone perlu <Term id="dac">DAC/amp</Term> tambahan.</p></details>
-        <details><summary>Skor bass 9 berarti bass-nya banyak?</summary><p>Bukan. Skor menilai kualitas, bukan jumlah. Bass yang banyak ditunjukkan oleh <Term id="signature">tipe suara</Term>.</p></details>
-        <details><summary>ANC menghilangkan semua suara?</summary><p>Tidak. <Term id="anc">ANC</Term> paling kuat untuk dengung rendah seperti mesin, AC, dan pesawat; suara lain masih bisa terdengar.</p></details>
-        <details><summary>Harga di sini pasti sama dengan di toko?</summary><p>Belum tentu. Harga adalah catatan reviewer dan dapat berubah. Selalu cek di toko sebelum membeli.</p></details>
-        <Link to="/kamus" className="rd-text-link rd-faq-link">Buka kamus audio <Arrow /></Link>
+    <section className="audio-block audio-tool-block" aria-label="Alat bantu audio">
+      <div className="audio-tools">
+        <Link to="/lab" className="audio-tool"><AudioIcon kind="wave" size={26}/><b>Lab suara</b><AudioIcon kind="arrow" size={16}/></Link>
+        <Link to="/bandingkan" className="audio-tool"><AudioIcon kind="compare" size={26}/><b>Bandingkan</b><AudioIcon kind="arrow" size={16}/></Link>
+        <Link to="/kenali" className="audio-tool"><AudioIcon kind="grid" size={26}/><b>Kenali jenis</b><AudioIcon kind="arrow" size={16}/></Link>
+        <Link to="/kamus" className="audio-tool"><AudioIcon kind="book" size={26}/><b>Kamus audio</b><AudioIcon kind="arrow" size={16}/></Link>
       </div>
     </section>
   </div>

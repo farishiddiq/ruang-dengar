@@ -5,7 +5,7 @@ import { Illo } from '../components/Illo'
 import { CompareToggle, Grade, NotFound, ProductRow, ScoreBars, ShopLinks, Term, useTitle } from '../components/ui'
 import { guideOf } from '../content/categories'
 import { illustrativeFor, sigOf } from '../content/signatures'
-import { DRIVER_LABELS, fmtIDR, gradeNum, LISTENING, SCORE_LABELS, TECH_KEYS, TONAL_KEYS, tierOf, deriveUseCases, useCatalog } from '../lib/catalog'
+import { DRIVER_LABELS, fmtIDR, gradeNum, SCORE_LABELS, TECH_KEYS, TONAL_KEYS, tierOf, deriveUseCases, useCatalog } from '../lib/catalog'
 import { alternatives, idealFor, strengthsWeaknesses } from '../lib/insights'
 import type { Product } from '../lib/types'
 
@@ -56,6 +56,8 @@ export default function ProductPage() {
   const { id } = useParams()
   const { byId, cats, stats, catalog } = useCatalog()
   const [mode, setMode] = useState<'pemula' | 'teknis'>('pemula')
+  const [selection, setSelection] = useState<{ id?: string; tab: 'ringkas' | 'suara' | 'spec' | 'alt' }>({ tab: 'ringkas' })
+  const view = selection.id === id ? selection.tab : 'ringkas'
   const p = byId.get(id || '')
   useTitle(p?.name || 'Produk')
   if (!p) return <NotFound what="Produk" />
@@ -78,14 +80,14 @@ export default function ProductPage() {
       <div className="stack" style={{ ['--gap' as string]: '18px' }}>
         <h1 className="h1">{p.name}</h1>
         {p.isNew && <div><span className="tag signal">Baru di Kitab Audio</span></div>}
-        {guide && <p className="lede">{guide.short} <Link to={`/kenali/${p.cat}`}>Pelajari jenis ini</Link></p>}
+        {guide && <Link className="tiny muted" to={`/kenali/${p.cat}`}>{cat.label} · Kenali jenis</Link>}
         <div className="row" style={{ gap: 28, alignItems: 'flex-end' }}>
           <div><div className="num" style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.1 }}>{p.price ? fmtIDR(p.price) : '—'}</div><div className="tiny muted">{p.price ? 'harga di katalog' : 'Harga tidak tercantum'}</div>{p.priceNote && <div className="tiny" style={{ color: 'var(--warn)' }}>Catatan: {p.priceNote}</div>}</div>
           <div className="row" style={{ gap: 14 }}>
             <Grade g={tierOf(p)} label={p.grades.gradeSound && !p.grades.gradeTier ? 'Suara' : 'Tier'} />
             <Grade g={p.grades.gradeValue} label="Value" />
           </div>
-          <div className="tiny muted" style={{ maxWidth: 260 }}><Term id="tier">Tier</Term> = kualitas keseluruhan, <Term id="value">Value</Term> = sepadan dengan harga. Hanya dibandingkan dengan sesama {cat.label}.</div>
+          <details className="audio-detail-note"><summary>Arti nilai</summary><Term id="tier">Tier</Term> = kualitas, <Term id="value">Value</Term> = sepadan dengan harga. Bandingkan dengan sesama jenis.</details>
         </div>
         <ShopLinks p={p} />
         <div className="row">
@@ -97,33 +99,29 @@ export default function ProductPage() {
     </div>
     <style>{`@media (max-width: 760px){ .prod-head{ grid-template-columns: 1fr !important; } .prod-head figure .panel{ aspect-ratio: 2/1 !important } .prod-head > figure { order: 2; } }`}</style>
 
-    <div className="row between" style={{ margin: 'clamp(40px, 6vw, 72px) 0 8px', padding: '14px 18px', background: 'var(--mint-50)', borderRadius: 'var(--r)' }}>
-      <h2 className="h2">Ringkasan</h2>
-      <div className="toggle" role="tablist" aria-label="Mode informasi">
-        <button className={mode === 'pemula' ? 'on' : ''} onClick={() => setMode('pemula')} role="tab" aria-selected={mode === 'pemula'}>Mode pemula</button>
-        <button className={mode === 'teknis' ? 'on' : ''} onClick={() => setMode('teknis')} role="tab" aria-selected={mode === 'teknis'}>Mode teknis</button>
+    <nav className="audio-product-tabs audio-tabs" aria-label="Informasi produk">
+      {([['ringkas','Ringkas'],['suara','Suara'],['spec','Spesifikasi'],['alt','Alternatif']] as const).map(([k,label]) => <button key={k} className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setSelection({id, tab:k})}>{label}</button>)}
+    </nav>
+    {view === 'ringkas' && <div className="audio-product-overview">
+      {uses.length > 0 && <div className="audio-overview-card">
+        <h2 className="h3">Cocok untuk</h2><div className="row">{uses.map(u => <span className="tag teal" key={u.key}>{u.label}</span>)}</div>
+        <details className="audio-disclosure"><summary>Lihat alasan</summary><ul className="list-dash">{uses.map(u => <li key={u.key}>{u.why}</li>)}</ul></details>
+      </div>}
+      <div className="audio-overview-pair">
+        <div className="audio-overview-card"><h2 className="h3">Kelebihan</h2>{sw.strong.length ? <ul className="list-dash plus">{sw.strong.slice(0,2).map((s,i)=><li key={i}>{s.text}</li>)}</ul> : <span className="tiny muted">Tidak ada yang menonjol.</span>}
+          {sw.strong.length > 2 && <details className="audio-disclosure"><summary>Selengkapnya</summary><ul className="list-dash plus">{sw.strong.slice(2).map((s,i)=><li key={i}>{s.text}</li>)}</ul></details>}
+        </div>
+        <div className="audio-overview-card"><h2 className="h3">Kekurangan</h2>{sw.weak.length ? <ul className="list-dash minus">{sw.weak.slice(0,2).map((s,i)=><li key={i}>{s.text}</li>)}</ul> : <span className="tiny muted">Tidak ada yang menonjol.</span>}
+          {sw.weak.length > 2 && <details className="audio-disclosure"><summary>Selengkapnya</summary><ul className="list-dash minus">{sw.weak.slice(2).map((s,i)=><li key={i}>{s.text}</li>)}</ul></details>}
+        </div>
       </div>
-    </div>
+      <div className="audio-overview-card"><div className="row between"><h2 className="h3">Skor singkat</h2><button className="linkish" onClick={()=>setSelection({id,tab:'suara'})}>Lihat grafik →</button></div><ScoreBars p={p} keys={['overall','soundRate','bass','vocal','treble','soundstage','detail'].filter((k,i,a)=>a.indexOf(k)===i && p.scores[k]!=null).slice(0,5)} st={st}/><p className="tiny muted">Nilai dibandingkan dalam kategori yang sama.</p></div>
+      <details className="audio-disclosure audio-overview-card"><summary>Apakah cocok untuk saya?</summary><div className="two"><div><h3 className="h3">Cocok kalau</h3>{ideal.yes.length ? <ul className="list-dash">{ideal.yes.map(x=><li key={x}>{x}</li>)}</ul> : <span className="muted tiny">Data terbatas.</span>}</div><div><h3 className="h3">Hindari kalau</h3>{ideal.no.length ? <ul className="list-dash">{ideal.no.map(x=><li key={x}>{x}</li>)}</ul> : <span className="muted tiny">Tidak ada peringatan khusus.</span>}</div></div></details>
+    </div>}
 
-    {uses.length > 0 && <section className="section-tight" style={{ paddingTop: 20 }}>
-      <h3 className="h3" style={{ marginBottom: 12 }}>Cocok dipakai untuk</h3>
-      <div className="uses">{uses.map(u => <div key={u.key}><b>{u.label}</b><span>{u.why}</span></div>)}</div>
-    </section>}
-
-    <section className="two section-tight">
-      <div className="stack"><h3 className="h3">Kelebihan</h3>{sw.strong.length ? <ul className="list-dash plus">{sw.strong.map((s, i) => <li key={i}>{s.text}</li>)}</ul> : <p className="muted small">Tidak ada aspek yang menonjol jauh di atas produk sejenis menurut data.</p>}</div>
-      <div className="stack"><h3 className="h3">Kekurangan</h3>{sw.weak.length ? <ul className="list-dash minus">{sw.weak.map((s, i) => <li key={i}>{s.text}</li>)}</ul> : <p className="muted small">Tidak ada aspek yang jauh di bawah produk sejenis menurut data.</p>}</div>
-    </section>
-    <p className="tiny muted">Kelebihan & kekurangan dihitung dari nilai reviewer dibanding produk lain di kategori {cat.label}.</p>
-
-    <section className="two section-tight">
-      <div className="panel stack"><h3 className="h3">Cocok untukmu kalau…</h3>{ideal.yes.length ? <ul className="list-dash">{ideal.yes.map(x => <li key={x}>{x}</li>)}</ul> : <p className="muted small">Belum cukup data untuk menyimpulkan.</p>}</div>
-      <div className="panel stack"><h3 className="h3">Sebaiknya hindari kalau…</h3>{ideal.no.length ? <ul className="list-dash">{ideal.no.map(x => <li key={x}>{x}</li>)}</ul> : <p className="muted small">Tidak ada peringatan khusus dari data.</p>}</div>
-    </section>
-
-    {(LISTENING.has(p.cat) || tonal.length > 0 || p.signature) && <section className="section-tight">
+    {view === 'suara' && <section className="audio-overview-card">
       <h2 className="h2" style={{ marginBottom: 8 }}>Karakter suara</h2>
-      <p style={{ maxWidth: '70ch' }}>Dua hal berbeda: <b>tipe suara</b> (bagian mana yang menonjol) dan <b>skor kualitas</b> (seberapa bagus tiap bagian). <Term id="score">Skor bass 9 bukan berarti bass-nya banyak.</Term></p>
+      <details className="audio-detail-note"><summary>Arti grafik & skor</summary>Tipe suara menunjukkan karakter. Skor mengukur kualitas; <Term id="score">skor bass 9 bukan berarti bass banyak.</Term></details>
       <div className="two" style={{ marginTop: 20, alignItems: 'start' }}>
         <div className="stack">
           <h3 className="h3">Tipe suara menurut reviewer</h3>
@@ -137,6 +135,7 @@ export default function ProductPage() {
         </div>
         <div className="stack">
           <h3 className="h3">Skor kualitas (0–10)</h3><p className="tiny muted" style={{ marginTop: -8 }}>Garis hitam = rata-rata {cat.label}.</p>
+          <div className="toggle" aria-label="Tampilan skor"><button className={mode==='pemula'?'on':''} onClick={()=>setMode('pemula')}>Ringkas</button><button className={mode==='teknis'?'on':''} onClick={()=>setMode('teknis')}>Lengkap</button></div>
           {mode === 'pemula'
             ? <ScoreBars p={p} keys={['overall', 'soundRate', ...tonal, 'soundstage', 'detail'].filter((k, i, a) => a.indexOf(k) === i)} st={st} />
             : <><ScoreBars p={p} keys={['overall', 'soundRate', ...tonal]} st={st} /><div style={{ height: 16 }} /><ScoreBars p={p} keys={[...tech, 'comfort', 'fit']} st={st} /></>}
@@ -144,15 +143,15 @@ export default function ProductPage() {
       </div>
     </section>}
 
-    <section className="section-tight">
-      <h2 className="h2" style={{ marginBottom: 16 }}>{mode === 'pemula' ? 'Yang perlu kamu tahu' : 'Spesifikasi lengkap'}</h2>
+    {view === 'spec' && <section className="audio-overview-card">
+      <div className="row between"><h2 className="h3">Spesifikasi</h2><div className="toggle"><button className={mode==='pemula'?'on':''} onClick={()=>setMode('pemula')}>Ringkas</button><button className={mode==='teknis'?'on':''} onClick={()=>setMode('teknis')}>Lengkap</button></div></div>
       {mode === 'pemula' ? (lines.length ? <dl className="spec-dl">{lines.map((l, i) => <div key={i}><dt>{l.label}</dt><dd>{l.value}{l.hint && <span className="tiny muted" style={{ display: 'block' }}>{l.hint}</span>}</dd></div>)}</dl> : <p className="muted">Katalog hanya memuat nilai dan harga untuk produk ini. Pindah ke mode teknis untuk semua data.</p>)
         : <table className="ctable"><tbody>{techSpecs(p).map(([k, v], i) => <tr key={i}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>}
-      <p className="tiny muted" style={{ marginTop: 12 }}>Data yang tidak tercantum di katalog tidak ditampilkan dan tidak ditebak.</p>
-    </section>
+      <p className="tiny muted">Data yang tidak tercantum tidak ditebak.</p>
+    </section>}
 
-    {(alt.cheaper || alt.upgrade || alt.near.length > 0) && <section className="section-tight">
-      <h2 className="h2" style={{ marginBottom: 16 }}>Alternatif</h2>
+    {view === 'alt' && <section className="section-tight">
+      <h2 className="h3" style={{ marginBottom: 12 }}>Alternatif</h2>{!alt.cheaper && !alt.upgrade && !alt.near.length && <p className="muted">Belum ada alternatif yang cukup mirip.</p>}
       <div className="three" style={{ marginBottom: 24 }}>
         {alt.cheaper && <AltCard title="Lebih hemat, kualitas mirip" p={alt.cheaper} base={p} />}
         {alt.upgrade && <AltCard title="Kalau mau naik kelas" p={alt.upgrade} base={p} />}

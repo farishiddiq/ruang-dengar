@@ -6,6 +6,7 @@ import { PHOTOS, photo } from '../content/photos'
 import { fmtIDR, tierOf, useCatalog, useCompare, SCORE_LABELS, type CatStats } from '../lib/catalog'
 import type { Product } from '../lib/types'
 import { Illo } from './Illo'
+import { AudioIcon } from './AudioIcon'
 
 /** Two small drawn icons, so no emoji carries meaning. */
 export const IconX = () => <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
@@ -226,6 +227,9 @@ export function Header() {
         <NavLink to="/bandingkan">Bandingkan<span>{ids.length ? `${ids.length} produk dipilih` : 'Belum ada produk'}</span></NavLink>
       </nav>
     </Sheet>
+    <nav className="audio-mobile-nav" aria-label="Navigasi cepat">
+      {[['/', 'home', 'Beranda'], ['/katalog', 'search', 'Katalog'], ['/pilih', 'guide', 'Pilih'], ['/lab', 'wave', 'Lab'], ['/bandingkan', 'compare', 'Bandingkan']].map(([to, icon, label]) => <NavLink to={to} end={to === '/'} key={to} aria-label={label}><span className="audio-mobile-icon"><AudioIcon kind={icon}/>{to === '/bandingkan' && ids.length > 0 && <i>{ids.length}</i>}</span><span>{label}</span></NavLink>)}
+    </nav>
   </header>
 }
 
@@ -251,29 +255,11 @@ export function Photo({ name, alt, ratio = '4 / 3', caption, rise, d }: { name: 
 
 export function Footer() {
   const { catalog } = useCatalog()
-  return <footer className="footer">
-    <div className="wrap section-tight" style={{ paddingBottom: 0 }}>
-      <div className="row between" style={{ alignItems: 'end', gap: 24, paddingBottom: 'clamp(28px, 5vw, 56px)' }}>
-        <h2 className="h1" style={{ maxWidth: '14ch' }}>Masih ragu mau beli yang mana?</h2>
-        <Link to="/pilih" className="btn lime">Jawab lima pertanyaan</Link>
-      </div>
-      <div className="three" style={{ gap: 32 }}>
-        <div className="stack" style={{ ['--gap' as string]: '10px' }}>
-          <p className="small">Penilaian, harga, dan link toko berasal dari <a href="https://www.instagram.com/fernandagunsan/" target="_blank" rel="noopener">Kitab Audio karya Fernanda Gunsan</a>, opini subjektif reviewer. Situs ini tidak berafiliasi resmi dengan beliau.</p>
-          <p className="small muted">Harga bisa berubah; cek di toko sebelum membeli.</p>
-        </div>
-        <div className="stack small" style={{ ['--gap' as string]: '8px' }}>
-          {LINKS.map(([to, l]) => <Link key={to} to={to}>{l}</Link>)}
-          <Link to="/tentang-data">Tentang data & cara membaca nilai</Link>
-          {catalog && <a href={catalog.source.sheetUrl} target="_blank" rel="noopener">Buka Kitab Audio asli ↗</a>}
-          {catalog && <span className="muted">Data diperbarui {new Date(catalog.generatedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}, {catalog.products.length} produk.</span>}
-        </div>
-        <div className="stack" style={{ ['--gap' as string]: '8px' }}>
-          <span className="small">Foto dari koleksi terbuka, ditampilkan hitam-putih:</span>
-          <ul className="credits">{PHOTOS.map(p => <li key={p.src}><a href={p.page} target="_blank" rel="noopener">{p.title}</a>, {p.creator}, <a href={p.licenseUrl} target="_blank" rel="noopener">{p.license}</a></li>)}</ul>
-        </div>
-      </div>
-      <div className="footer-name" aria-hidden="true">Ruang Dengar</div>
+  return <footer className="footer audio-footer">
+    <div className="wrap audio-footer-main">
+      <div><Link to="/" className="audio-footer-logo">Ruang Dengar<span>.</span></Link><small>Data: <a href={catalog?.source.sheetUrl || 'https://www.instagram.com/fernandagunsan/'} target="_blank" rel="noopener">Kitab Audio · Fernanda Gunsan</a></small>{catalog && <small>Data {new Date(catalog.generatedAt).toLocaleDateString('id-ID')}</small>}</div>
+      <div className="audio-footer-links"><Link to="/tentang-data">Tentang data</Link><Link to="/kamus">Kamus</Link><Link to="/kenali">Kenali jenis</Link><Link to="/pilih">Bantu pilih</Link></div>
+      <details className="audio-footer-notes"><summary>Informasi & kredit</summary><p>Harga dan nilai adalah catatan subjektif reviewer; harga dapat berubah. Tidak berafiliasi dengan pembuat Kitab Audio.</p><ul className="credits">{PHOTOS.map(p => <li key={p.src}><a href={p.page} target="_blank" rel="noopener">{p.title}</a>, {p.creator}, <a href={p.licenseUrl} target="_blank" rel="noopener">{p.license}</a></li>)}</ul></details>
     </div>
   </footer>
 }
