@@ -31,3 +31,6 @@ Perbarui snapshot bawaan: `npm run snapshot -- path/ke/kitab.xlsx server/snapsho
 
 Deploy otomatis: setiap push ke `main` memicu webhook GitHub → Coolify, lalu Coolify membangun ulang situs.
 Cache katalog disimpan di volume permanen `/app/data`.
+
+## Desain antarmuka
+Tema editorial hi-fi memakai ivory, charcoal, copper, tipografi Jost, dan komponen yang responsif. Hero headphone adalah ilustrasi konsep generatif, bukan foto atau rekomendasi model tertentu. Katalog, rekomendasi, perbandingan, dan lab suara tetap memakai sumber data dan perhitungan sebelumnya.

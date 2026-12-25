@@ -1,6 +1,6 @@
 // Data-derived strengths, weaknesses, recommendations and comparisons. Everything here is computed
 // from catalog values relative to the product's own category. Nothing is invented.
-import { has, metric, gradeNum, soundScore, tierOf, tierScore, useCases, SCORE_LABELS, fmtIDR, type CatStats } from './catalog'
+import { has, metric, gradeNum, soundScore, tierOf, tierScore, deriveUseCases, SCORE_LABELS, fmtIDR, type CatStats } from './catalog'
 import type { Product } from './types'
 
 export type Point = { text: string; key?: string }
@@ -39,7 +39,7 @@ export function strengthsWeaknesses(p: Product, st: CatStats | undefined) {
 
 export function idealFor(p: Product, st: CatStats | undefined) {
   const yes: string[] = [], no: string[] = []
-  const uc = useCases(p)
+  const uc = deriveUseCases(p)
   for (const u of uc.slice(0, 3)) yes.push(`${u.label}: ${u.why.charAt(0).toLowerCase() + u.why.slice(1)}`)
   const tags = p.signature?.tags || []
   if (tags.includes('bass-heavy') || tags.includes('v-shape')) { yes.push('Kamu suka bass yang terasa dan suara yang seru'); no.push('Kamu ingin suara yang akurat/netral') }
@@ -166,9 +166,9 @@ export function recommend(a: Answers, products: Product[], stats: Record<string,
     // use-specific features
     for (const u of a.uses) {
       if (u === 'commute' && ['tws', 'headphone-wireless', 'tws-half'].includes(p.cat)) { if (has(p, 'anc')) { score += 6; if (!a.priorities.includes('anc')) reasons.push('Punya ANC untuk perjalanan') } else tradeoffs.push('Tanpa ANC: kurang ideal di KRL/bus') }
-      if (u === 'sport') { const uc = useCases(p).find(x => x.key === 'sport'); if (uc) { score += 6; reasons.push(uc.why) } }
+      if (u === 'sport') { const uc = deriveUseCases(p).find(x => x.key === 'sport'); if (uc) { score += 6; reasons.push(uc.why) } }
       if (u === 'calls') { const mr = rk('mic'); if (mr != null) { score += mr * 6; if (mr < 0.3) tradeoffs.push('Mic lemah untuk telepon') } }
-      if (u === 'studio') { const uc = useCases(p).find(x => x.key === 'studio'); if (uc) { score += 6; reasons.push(uc.why) } if (p.back === 'open') tradeoffs.push('Open-back: suara bocor, kurang cocok untuk rekam vokal') }
+      if (u === 'studio') { const uc = deriveUseCases(p).find(x => x.key === 'studio'); if (uc) { score += 6; reasons.push(uc.why) } if (p.back === 'open') tradeoffs.push('Open-back: suara bocor, kurang cocok untuk rekam vokal') }
     }
     if (has(p, 'multipoint') && a.uses.includes('calls')) reasons.push('Multipoint: tersambung ke HP dan laptop sekaligus')
     if (p.impedance?.ohm && p.impedance.ohm >= 150) tradeoffs.push(`Butuh DAC/amp (impedansi ${p.impedance.ohm} Ω)`)

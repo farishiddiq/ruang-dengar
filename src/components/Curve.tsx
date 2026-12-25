@@ -29,8 +29,8 @@ export function Curve({ gains, compare, active, onBand, analyser, dark, height =
   const fs = (n: number) => Math.round(n * k)
   const fy = (db: number) => PADT + (RANGE - db) / (2 * RANGE) * (H - PADT - PADB)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const ink = dark ? '#ffffff' : '#0d0f0e', faint = dark ? '#1d6b4f' : '#dfe3e1', muted = dark ? '#b7ecda' : '#5c605e'
-  const accent = dark ? '#ddfa88' : '#008254'
+  const ink = dark ? '#ffffff' : '#202522', faint = dark ? '#52615a' : '#dcdcd4', muted = dark ? '#c7cbc2' : '#606862'
+  const accent = dark ? '#ffbd8b' : '#a7472f'
 
   const path = (g: Record<string, number>) => {
     let d = ''
@@ -49,7 +49,7 @@ export function Curve({ gains, compare, active, onBand, analyser, dark, height =
       const w = c.width = c.clientWidth * devicePixelRatio, h = c.height = c.clientHeight * devicePixelRatio
       ctx.clearRect(0, 0, w, h)
       analyser.getByteFrequencyData(data)
-      ctx.fillStyle = dark ? 'rgba(221,250,136,0.22)' : 'rgba(0,130,84,0.16)'
+      ctx.fillStyle = dark ? 'rgba(255,189,139,0.22)' : 'rgba(167,71,47,0.16)'
       const cols = 96
       for (let i = 0; i < cols; i++) {
         const f0 = 20 * Math.pow(1000, i / cols), f1 = 20 * Math.pow(1000, (i + 1) / cols)
@@ -70,7 +70,7 @@ export function Curve({ gains, compare, active, onBand, analyser, dark, height =
       {BANDS.map((b, i) => {
         const x0 = fx(Math.max(20, b.from)), x1 = fx(Math.min(20000, b.to)), on = active === b.key
         return <g key={b.key} onClick={() => onBand?.(b.key)} style={{ cursor: onBand ? 'pointer' : undefined }}>
-          <rect x={x0} y={PADT} width={x1 - x0} height={H - PADT - PADB} fill={on ? (dark ? 'rgba(221,250,136,.12)' : 'rgba(0,130,84,.08)') : i % 2 ? (dark ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.025)') : 'transparent'} />
+          <rect x={x0} y={PADT} width={x1 - x0} height={H - PADT - PADB} fill={on ? (dark ? 'rgba(255,189,139,.12)' : 'rgba(167,71,47,.08)') : i % 2 ? (dark ? 'rgba(255,255,255,.03)' : 'rgba(0,0,0,.025)') : 'transparent'} />
           <text x={(x0 + x1) / 2} y={fs(18)} textAnchor="middle" fontSize={fs(14)} fontWeight={on ? 700 : 500} fill={on ? accent : muted}>{k > 1.4 ? b.label.split(/[s-]/)[0] : b.label}</text>
         </g>
       })}

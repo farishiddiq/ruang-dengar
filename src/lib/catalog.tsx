@@ -109,7 +109,7 @@ export function metric(p: Product, key: string): number | null {
 }
 
 /** Use cases a product plausibly serves, each with the data-backed reason. Never guessed beyond the data. */
-export function useCases(p: Product): { key: string; label: string; why: string }[] {
+export function deriveUseCases(p: Product): { key: string; label: string; why: string }[] {
   const out: { key: string; label: string; why: string }[] = []
   const add = (key: string, label: string, why: string) => { if (!out.some(o => o.key === key)) out.push({ key, label, why }) }
   const needs = (p.specs.find(s => s.key === 'needs')?.list || []).join(' ').toLowerCase()

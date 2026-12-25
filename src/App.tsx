@@ -35,8 +35,9 @@ export default function App() {
   return <CatalogProvider><CompareProvider>
     <ScrollTop />
     <Motion />
+    <a className="skip-link" href="#main-content">Lewati ke konten</a>
     <Header />
-    <main>
+    <main id="main-content">
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Home />} />

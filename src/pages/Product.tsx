@@ -5,7 +5,7 @@ import { Illo } from '../components/Illo'
 import { CompareToggle, Grade, NotFound, ProductRow, ScoreBars, ShopLinks, Term, useTitle } from '../components/ui'
 import { guideOf } from '../content/categories'
 import { illustrativeFor, sigOf } from '../content/signatures'
-import { DRIVER_LABELS, fmtIDR, gradeNum, LISTENING, SCORE_LABELS, TECH_KEYS, TONAL_KEYS, tierOf, useCases, useCatalog } from '../lib/catalog'
+import { DRIVER_LABELS, fmtIDR, gradeNum, LISTENING, SCORE_LABELS, TECH_KEYS, TONAL_KEYS, tierOf, deriveUseCases, useCatalog } from '../lib/catalog'
 import { alternatives, idealFor, strengthsWeaknesses } from '../lib/insights'
 import type { Product } from '../lib/types'
 
@@ -60,7 +60,7 @@ export default function ProductPage() {
   useTitle(p?.name || 'Produk')
   if (!p) return <NotFound what="Produk" />
   const cat = cats.get(p.cat)!, st = stats[p.cat], guide = guideOf(p.cat)
-  const sw = strengthsWeaknesses(p, st), ideal = idealFor(p, st), alt = alternatives(p, catalog!.products), uses = useCases(p)
+  const sw = strengthsWeaknesses(p, st), ideal = idealFor(p, st), alt = alternatives(p, catalog!.products), uses = deriveUseCases(p)
   const sigKey = p.signature ? illustrativeFor(p.signature.tags) : null
   const sig = sigKey ? sigOf(sigKey) : null
   const tonal = TONAL_KEYS.filter(k => p.scores[k] != null), tech = TECH_KEYS.filter(k => p.scores[k] != null)

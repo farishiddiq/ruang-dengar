@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Picker, ProductRow, Sheet, Term, useTitle } from '../components/ui'
-import { DRIVER_LABELS, fmtShort, has, LISTENING, metric, SIG_LABELS, tierScore, useCases, useCatalog, USE_LABELS } from '../lib/catalog'
+import { DRIVER_LABELS, fmtShort, has, LISTENING, metric, SIG_LABELS, tierScore, deriveUseCases, useCatalog, USE_LABELS } from '../lib/catalog'
 import type { Product } from '../lib/types'
 
 const SORTS: { key: string; label: string; needs?: string }[] = [
@@ -22,7 +22,7 @@ const FEATURES: { key: string; label: string; term?: string; test: (p: Product) 
   { key: 'gaming', label: 'Mode gaming', term: 'latency', test: p => has(p, 'gamingMode') },
   { key: 'ldac', label: 'LDAC', term: 'ldac', test: p => p.codecs.includes('LDAC') },
   { key: 'aptx', label: 'aptX', term: 'aptx', test: p => p.codecs.some(c => c.startsWith('aptX')) },
-  { key: 'ip', label: 'Tahan air (IPX4+)', term: 'ip', test: p => useCases(p).some(u => u.key === 'sport' && /IP/i.test(u.why)) },
+  { key: 'ip', label: 'Tahan air (IPX4+)', term: 'ip', test: p => deriveUseCases(p).some(u => u.key === 'sport' && /IP/i.test(u.why)) },
   { key: 'balanced', label: 'Output/colokan 4.4 mm', term: 'balanced', test: p => (p.plugs || []).includes('4.4') || /4\.4/.test(p.specs.find(s => s.key === 'output')?.value || '') },
   { key: 'mic', label: 'Mic bagus (≥ A)', test: p => (metric(p, 'mic') ?? 0) >= 8 },
 ]
@@ -62,7 +62,7 @@ export default function CatalogPage() {
       if (conn === 'wired' && !p.conn?.wired) return false
       if (selFeat.length && !selFeat.every(f => FEATURES.find(x => x.key === f)?.test(p))) return false
       if (selSig.length && !selSig.some(s => p.signature?.tags.includes(s))) return false
-      if (selUse.length && !selUse.every(u => useCases(p).some(x => x.key === u))) return false
+      if (selUse.length && !selUse.every(u => deriveUseCases(p).some(x => x.key === u))) return false
       if (selDrv.length && !selDrv.some(d => p.driver?.types.includes(d))) return false
       if (back && p.back !== back) return false
       return true
@@ -85,7 +85,7 @@ export default function CatalogPage() {
     const brands = new Map<string, number>(); scope.forEach(p => brands.set(p.brand, (brands.get(p.brand) || 0) + 1))
     const sig = Object.keys(SIG_LABELS).map(k => [k, count(p => !!p.signature?.tags.includes(k))] as const).filter(([, n]) => n > 0)
     const feats = FEATURES.map(f => [f, count(f.test)] as const).filter(([, n]) => n > 0 && n < scope.length)
-    const uses = Object.keys(USE_LABELS).map(k => [k, count(p => useCases(p).some(u => u.key === k))] as const).filter(([, n]) => n > 0)
+    const uses = Object.keys(USE_LABELS).map(k => [k, count(p => deriveUseCases(p).some(u => u.key === k))] as const).filter(([, n]) => n > 0)
     const drv = Object.keys(DRIVER_LABELS).map(k => [k, count(p => !!p.driver?.types.includes(k))] as const).filter(([, n]) => n > 0)
     const wl = count(p => !!p.conn?.wireless), wd = count(p => !!p.conn?.wired)
     const backs = (['open', 'closed', 'semi-open'] as const).map(k => [k, count(p => p.back === k)] as const).filter(([, n]) => n > 0)
@@ -139,8 +139,8 @@ export default function CatalogPage() {
   const groups = groupByCat ? catalog!.categories.map(c => ({ c, list: results.filter(p => p.cat === c.key) })).filter(g => g.list.length) : []
 
   return <div className="wrap section-tight">
-    <div className="stack" style={{ marginBottom: 24 }}>
-      <h1 className="h1">{selCats.length === 1 ? cats.get(selCats[0])?.label : 'Katalog'}</h1>
+    <div className="rd-catalog-head stack">
+      <div className="rd-catalog-top"><div><span className="rd-kicker">Pilih dengan data / Katalog</span><h1 className="h1">{selCats.length === 1 ? cats.get(selCats[0])?.label : 'Temukan perangkatmu.'}</h1><p className="muted">Cari, saring, dan bandingkan produk sesuai kebutuhanmu.</p></div><div className="rd-catalog-stat"><span>{results.length.toLocaleString('id-ID')}</span><small>Produk ditemukan</small></div></div>
       <div className="search"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg><input type="search" value={q} onChange={e => set('q', e.target.value || null)} placeholder="Cari nama, merek, atau fitur (LDAC, planar)" aria-label="Cari produk" /></div>
       <div className="row cat-tools">
         <Picker label="Kategori" values={selCats} onToggle={v => toggleIn('cat', selCats, v)} onClear={() => set('cat', null)} options={catOpts} placeholder="Semua" />
@@ -152,7 +152,7 @@ export default function CatalogPage() {
     <div className="cat-layout">
       <aside className="filters" aria-label="Filter">{FilterBody}{activeCount > 0 && <button className="btn ghost sm" onClick={clearAll}>Hapus semua filter</button>}</aside>
       <div>
-        <p style={{ marginBottom: 14 }}><b>{results.length}</b> produk{selCats.length === 1 && stats[selCats[0]] ? <span className="muted">, Rp{fmtShort(stats[selCats[0]].priceMin || 0)} sampai {fmtShort(stats[selCats[0]].priceMax || 0)}</span> : null}{activeCount > 0 && <> · <button className="linkish" onClick={clearAll}>hapus filter</button></>}</p>
+        <p className="rd-catalog-results" aria-live="polite"><b>{results.length}</b> produk{selCats.length === 1 && stats[selCats[0]] ? <span className="muted">, Rp{fmtShort(stats[selCats[0]].priceMin || 0)} sampai {fmtShort(stats[selCats[0]].priceMax || 0)}</span> : null}{activeCount > 0 && <> · <button className="linkish" onClick={clearAll}>hapus filter</button></>}</p>
         {multiCat && groupByCat && <p className="notice" style={{ marginBottom: 18 }}>Dikelompokkan per kategori, karena nilai reviewer hanya bisa dibandingkan dengan produk sejenis.</p>}
         {sort === 'sound' && <p className="tiny muted" style={{ marginBottom: 12 }}>Skor suara: rata-rata nilai kualitas dari reviewer (bukan seberapa banyak bass atau treble).</p>}
         {!results.length && <div className="panel stack"><h3 className="h3">Tidak ada yang cocok.</h3><p>Coba longgarkan budget atau hapus beberapa filter.</p><div><button className="btn ghost" onClick={clearAll}>Hapus filter</button></div></div>}

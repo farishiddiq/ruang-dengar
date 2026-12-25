@@ -95,7 +95,7 @@ export function Motion() {
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return
     document.documentElement.classList.add('js-motion')
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -8% 0px' })
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -3% 0px', threshold: .06 })
     const scan = () => document.querySelectorAll('[data-rise]:not(.in):not([data-seen])').forEach(el => { el.setAttribute('data-seen', ''); io.observe(el) })
     scan()
     const mo = new MutationObserver(scan)
@@ -133,7 +133,7 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
 export function CompareToggle({ id, compact }: { id: string; compact?: boolean }) {
   const { ids, toggle } = useCompare()
   const on = ids.includes(id)
-  return <button type="button" className={`cmp-check ${on ? 'on' : ''}`} onClick={e => { e.preventDefault(); e.stopPropagation(); toggle(id) }} aria-pressed={on} aria-label={compact ? (on ? 'Hapus dari perbandingan' : 'Tambah ke perbandingan') : undefined}>
+  return <button type="button" className={`cmp-check ${on ? 'on' : ''}`} onClick={e => { e.preventDefault(); e.stopPropagation(); toggle(id) }} aria-pressed={on} title={on ? 'Hapus dari perbandingan' : 'Tambah ke perbandingan'} aria-label={compact ? (on ? 'Hapus dari perbandingan' : 'Tambah ke perbandingan') : undefined}>
     {on ? <IconCheck /> : '+'}{compact ? '' : on ? ' Dibandingkan' : ' Bandingkan'}
   </button>
 }
@@ -213,7 +213,7 @@ export function Header() {
   useEffect(() => setOpen(false), [loc.pathname, loc.search])
   return <header className="hdr">
     <div className="wrap hdr-in">
-      <Link to="/" className="logo" aria-label="Ruang Dengar, beranda"><span className="mark" aria-hidden="true"><i /><i /></span>Ruang Dengar</Link>
+      <Link to="/" className="logo" aria-label="Ruang Dengar, beranda"><span className="mark" aria-hidden="true"><i /><i /><i /><i /></span>Ruang Dengar</Link>
       <nav className="nav" aria-label="Utama">
         {LINKS.map(([to, l]) => <NavLink key={to} to={to}>{l}</NavLink>)}
         <NavLink to="/bandingkan">Bandingkan{ids.length > 0 && <span className="cnt">{ids.length}</span>}</NavLink>
